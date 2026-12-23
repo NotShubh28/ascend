@@ -219,6 +219,10 @@
       gap: 0.375rem;
     }
 
+    .field-group[hidden] {
+      display: none;
+    }
+
     .field-label {
       font-size: 0.8125rem;
       font-weight: 600;
@@ -265,9 +269,10 @@
       border-bottom-color: rgba(255, 255, 255, 0.55);
     }
 
+    .input-control:focus,
     .input-control:focus-visible {
       outline: none;
-      border-bottom-color: var(--accent-cyan);
+      border-bottom-color: #ffffff;
     }
 
     .input-control:user-invalid {
@@ -579,7 +584,7 @@
         </header>
 
         <form class="login-form" id="login-form" method="post" action="#" aria-labelledby="login-heading">
-          <div class="field-group" id="real-name-group">
+          <div class="field-group" id="real-name-group" hidden>
             <label for="real-name" class="field-label">Real Name</label>
             <div class="input-wrap">
               <input
@@ -593,6 +598,7 @@
                 minlength="2"
                 maxlength="48"
                 enterkeyhint="next"
+                disabled
               >
             </div>
           </div>
@@ -695,6 +701,7 @@
 
     const headingEl = document.getElementById('login-heading');
     const subtitleEl = document.getElementById('card-subtitle');
+    const realNameGroup = document.getElementById('real-name-group');
     const realNameInput = document.getElementById('real-name');
     const usernameInput = document.getElementById('username');
     const passwordInput = document.getElementById('password');
@@ -777,6 +784,8 @@
       isRegisterMode = !isRegisterMode;
       headingEl.textContent = isRegisterMode ? 'Create account' : 'Welcome back';
       subtitleEl.textContent = isRegisterMode ? 'Enter your name, username, and password.' : 'Please enter your details.';
+      realNameGroup.hidden = !isRegisterMode;
+      realNameInput.disabled = !isRegisterMode;
       realNameInput.required = isRegisterMode;
       submitLabel.textContent = isRegisterMode ? 'Sign up' : 'Log in';
       passwordInput.autocomplete = isRegisterMode ? 'new-password' : 'current-password';
@@ -784,7 +793,7 @@
       footerPrompt.textContent = isRegisterMode ? 'Already have an account?' : "Don't have an account?";
       toggleModeBtn.textContent = isRegisterMode ? 'Log in' : 'Register here';
       setStatus('');
-      usernameInput.focus();
+      (isRegisterMode ? realNameInput : usernameInput).focus();
     });
 
     const enforceUppercase = (input) => {
@@ -842,9 +851,6 @@
         } else {
           const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          if (rawRealName) {
-            await supabaseClient.auth.updateUser({ data: { full_name: rawRealName } });
-          }
           window.location.href = 'home.html';
           return;
         }

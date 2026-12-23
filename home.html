@@ -114,6 +114,7 @@
     .setting-switch,
     .dq-close-btn,
     .dq-info-box,
+    .payment-info-btn,
     .dq-count-btn,
     .dq-check-btn:not(:disabled),
     .dq-restore-btn {
@@ -203,8 +204,9 @@
 
     .brand-group {
       display: flex;
-      align-items: baseline;
-      gap: 0.75rem;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
       justify-self: start;
     }
 
@@ -213,6 +215,7 @@
       font-size: 1.25rem;
       font-weight: 700;
       letter-spacing: 0.18em;
+      line-height: 1.05;
       color: #ffffff;
     }
 
@@ -220,7 +223,8 @@
       font-family: var(--font-system);
       font-size: 0.625rem;
       font-weight: 500;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.22em;
+      line-height: 1;
       color: rgba(226, 232, 240, 0.5);
     }
 
@@ -836,6 +840,13 @@
       font-weight: 400;
       line-height: 1.42;
       color: rgba(255, 255, 255, 0.93);
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.35), 0 0 20px rgba(255, 255, 255, 0.16);
+    }
+
+    .dq-warning-label {
+      color: #ef4444;
+      font-weight: 600;
+      text-shadow: 0 0 10px rgba(239, 68, 68, 0.6), 0 0 20px rgba(239, 68, 68, 0.25);
     }
 
     .dq-restore-btn {
@@ -984,6 +995,20 @@
     dialog.payment-dialog {
       width: min(94vw, 680px);
       padding: 1.75rem 1.75rem 1.85rem;
+    }
+
+    dialog.payment-dialog.is-shaking {
+      animation: payment-dialog-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes payment-dialog-shake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-8px); }
+      30% { transform: translateX(8px); }
+      45% { transform: translateX(-6px); }
+      60% { transform: translateX(6px); }
+      75% { transform: translateX(-3px); }
+      90% { transform: translateX(3px); }
     }
 
     .payment-menu-body {
@@ -1179,7 +1204,8 @@
       cursor: wait;
     }
 
-    .payment-slide-step {
+    .payment-slide-step,
+    .payment-info-step {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1187,7 +1213,8 @@
       padding: 0.75rem 0 0.35rem;
     }
 
-    .payment-slide-step[hidden] {
+    .payment-slide-step[hidden],
+    .payment-info-step[hidden] {
       display: none;
     }
 
@@ -1352,7 +1379,10 @@
 
     .slide-commit[data-disabled] {
       opacity: 0.55;
-      pointer-events: none;
+    }
+
+    .slide-commit[data-disabled] .slide-commit__track {
+      cursor: not-allowed;
     }
 
     .slide-commit__track {
@@ -1440,8 +1470,8 @@
     }
 
     .slide-commit__track:has(:focus-visible) {
-      outline: 2px solid var(--accent-cyan);
-      outline-offset: 3px;
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.55);
     }
 
     .slide-commit__content {
@@ -1553,20 +1583,10 @@
       display: none;
     }
 
-    #payment-tear-ticket {
-      width: 100%;
+    #payment-ascend-card {
+      width: min(100%, 440px);
       display: flex;
       justify-content: center;
-    }
-
-    .payment-ticket-hint {
-      margin: 0;
-      font-family: var(--font-quest);
-      font-size: 0.75rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(203, 213, 225, 0.7);
-      text-align: center;
     }
 
     .payment-enter-btn {
@@ -1588,239 +1608,6 @@
     .payment-enter-btn:hover {
       background: rgba(255, 255, 255, 0.16);
       border-color: rgba(255, 255, 255, 0.78);
-    }
-
-    /* TearTicket (React Bits) */
-    .tear-ticket {
-      --tt-w: 460px;
-      --tt-h: 240px;
-      --tt-stub: 144px;
-      --tt-bg: #0b101d;
-      --tt-stub-bg: #101729;
-      --tt-ink: #f5f5f5;
-      --tt-edge: rgba(255, 255, 255, 0.22);
-      --tt-edge-w: 1;
-      --tt-parallax: 6px;
-      --tt-body-w: 316px;
-      --tt-body-h: 240px;
-      --tt-inset: 8px;
-      --tt-span: 0.78;
-      --tt-art-radius: 0px;
-      --tt-fit: 1;
-
-      position: relative;
-      width: min(var(--tt-w), 100%);
-      color: var(--tt-ink);
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .tear-ticket__stage {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: var(--tt-w);
-      height: var(--tt-h);
-      transform: scale(var(--tt-fit));
-      transform-origin: top left;
-      transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .tear-ticket[data-shift='x'] .tear-ticket__stage {
-      transform: translateX(calc(var(--tt-stub) * var(--tt-fit) / 2)) scale(var(--tt-fit));
-    }
-
-    .tear-ticket__plane {
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)) drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
-      position: absolute;
-      inset: 0;
-      will-change: transform;
-    }
-
-    .tear-ticket__piece {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-
-    .tear-ticket__piece--stub {
-      outline: none;
-      will-change: transform;
-    }
-
-    .tear-ticket__piece--stub:not([aria-disabled]):hover {
-      filter: brightness(1.1);
-    }
-
-    .tear-ticket__piece--stub:focus-visible {
-      filter: drop-shadow(0 0 2px var(--tt-ink));
-    }
-
-    .tear-ticket__edge {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      pointer-events: none;
-    }
-
-    .tear-ticket__edge path {
-      fill: none;
-      stroke: var(--tt-edge);
-      stroke-width: var(--tt-edge-w);
-    }
-
-    .tear-ticket__paper {
-      position: absolute;
-      inset: 0;
-      background: var(--tt-bg);
-      pointer-events: auto;
-    }
-
-    .tear-ticket__paper--stub {
-      background: var(--tt-stub-bg);
-      cursor: grab;
-      touch-action: none;
-    }
-
-    .tear-ticket[data-grabbing] .tear-ticket__paper--stub {
-      cursor: grabbing;
-    }
-
-    .tear-ticket__content {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: calc(var(--tt-w) - var(--tt-stub));
-      padding: 1.25rem 1.35rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      font-family: var(--font-quest);
-      text-align: left;
-      transition: opacity 500ms ease;
-    }
-
-    .tear-ticket[data-used] .tear-ticket__content {
-      opacity: 0.78;
-    }
-
-    .tear-ticket__tag {
-      font-size: 0.6875rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #86efac;
-    }
-
-    .tear-ticket__headline {
-      margin: 0.45rem 0 0.45rem;
-      font-size: 1rem;
-      font-weight: 700;
-      line-height: 1.3;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #ffffff;
-    }
-
-    .tear-ticket__quote {
-      margin: 0;
-      font-size: 0.75rem;
-      line-height: 1.5;
-      color: rgba(226, 232, 240, 0.8);
-    }
-
-    .tear-ticket__meta {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding-top: 0.65rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-      font-size: 0.6875rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(203, 213, 225, 0.75);
-    }
-
-    .tear-ticket__stub {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: var(--tt-stub);
-      padding: 1.2rem 1rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: flex-start;
-      font-family: var(--font-quest);
-      text-align: left;
-    }
-
-    .tear-ticket__stub-title {
-      margin: 0;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #ffffff;
-    }
-
-    .tear-ticket__stub-price {
-      margin: 0.3rem 0 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .tear-ticket__stub-sub {
-      margin: 0.15rem 0 0;
-      font-size: 0.6875rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: rgba(203, 213, 225, 0.72);
-    }
-
-    .tear-ticket__stub-foot {
-      font-size: 0.625rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(203, 213, 225, 0.68);
-    }
-
-    .tear-ticket__fibres {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      pointer-events: none;
-    }
-
-    .tear-ticket__fibres path {
-      fill: none;
-      stroke: var(--tt-bg);
-      stroke-linecap: round;
-      opacity: 0;
-    }
-
-    .tear-ticket__sr {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .tear-ticket__stage {
-        transition: none;
-      }
     }
 
     .dialog-form {
@@ -2087,6 +1874,45 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .payment-info-btn {
+      color: #ffffff;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .payment-info-btn:hover:not(:disabled),
+    .payment-info-btn.is-active {
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .payment-info-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .payment-info-btn:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.75);
+      outline-offset: 2px;
+    }
+
+    .payment-info-btn.is-guided {
+      border-color: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0 18px rgba(255, 255, 255, 0.65);
+      animation: payment-info-guide 0.85s ease-in-out infinite;
+    }
+
+    .payment-info-btn.is-guided .dq-info-badge {
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.85);
+    }
+
+    @keyframes payment-info-guide {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
     }
 
     .system-toast-title-box {
@@ -2462,7 +2288,7 @@
         <span class="brand-title">ASCEND</span>
         <span class="system-pill">
           <span class="system-dot" aria-hidden="true"></span>
-          <span>SYSTEM // ONLINE</span>
+          <span>SYSTEM</span>
         </span>
       </div>
 
@@ -2544,7 +2370,7 @@
           </div>
 
           <p class="dq-announce">
-            [Daily Quest: <strong>Strange Training has<br>Arrived.</strong>]
+            [Daily Quest: <strong>Training Arc.</strong>]
           </p>
 
           <div class="dq-goal-wrap">
@@ -2564,7 +2390,7 @@
           <div class="quest-list" id="daily-quest-list"></div>
 
           <p class="dq-warning">
-            WARNING: Failure to complete the daily<br>
+            <span class="dq-warning-label">WARNING:</span> Failure to complete the daily<br>
             quest will result in an appreciate penalty
           </p>
         </section>
@@ -2665,9 +2491,9 @@
   <dialog id="payment-dialog" class="system-dialog payment-dialog" closedby="none" aria-labelledby="payment-title">
     <div class="dialog-form">
       <div class="system-toast-header">
-        <div class="system-toast-icon" aria-hidden="true">
-          <span class="dq-info-badge">!</span>
-        </div>
+        <button class="system-toast-icon payment-info-btn" type="button" id="payment-info-btn" aria-label="Terms &amp; Conditions" aria-expanded="false" title="View Terms &amp; Conditions">
+          <span class="dq-info-badge" aria-hidden="true">i</span>
+        </button>
         <div class="system-toast-title-box">
           <h2 class="system-toast-title" id="payment-title">SELECT PLAN</h2>
         </div>
@@ -2715,6 +2541,10 @@
           <p class="payment-slide-amount" id="payment-slide-amount">$10 <span>/month</span></p>
         </div>
         <div id="payment-slide-commit"></div>
+        <button class="payment-back-btn" type="button" id="payment-back-btn">&larr; Choose another plan</button>
+      </div>
+
+      <div class="payment-info-step" id="payment-info-step" hidden>
         <div class="payment-terms-wrap">
           <label class="payment-terms-check" for="payment-terms-checkbox">
             <input type="checkbox" id="payment-terms-checkbox">
@@ -2752,12 +2582,11 @@
             </div>
           </details>
         </div>
-        <button class="payment-back-btn" type="button" id="payment-back-btn">&larr; Choose another plan</button>
+        <button class="payment-back-btn" type="button" id="payment-info-back-btn">&larr; Back</button>
       </div>
 
       <div class="payment-ticket-step" id="payment-ticket-step" hidden>
-        <div id="payment-tear-ticket"></div>
-        <p class="payment-ticket-hint" id="payment-ticket-hint">Tear off the right stub to validate your pass, or continue below.</p>
+        <div id="payment-ascend-card"></div>
         <button class="payment-enter-btn" type="button" id="payment-enter-btn">Enter Ascend</button>
       </div>
     </div>
@@ -3320,6 +3149,7 @@
         onConfirm: options.onConfirm,
         onDone: options.onDone,
         onError: options.onError,
+        onDisabledAttempt: options.onDisabledAttempt,
         trackColor: options.trackColor ?? 'rgba(8, 12, 22, 0.88)',
         handleColor: options.handleColor ?? '#f8fafc',
         successColor: options.successColor ?? '#22c55e',
@@ -3621,7 +3451,11 @@
       };
 
       track.addEventListener('pointerdown', (e) => {
-        if (isDisabled || grip || phase === 'pending' || phase === 'done' || e.button !== 0) return;
+        if (isDisabled) {
+          if (e.button === 0) cfg.onDisabledAttempt?.();
+          return;
+        }
+        if (grip || phase === 'pending' || phase === 'done' || e.button !== 0) return;
         capsule.focus({ preventScroll: true });
         springTarget = null;
         grip = { id: e.pointerId, grab: localX(e.clientX) - x, moved: false, hist: [] };
@@ -3647,7 +3481,14 @@
       });
 
       capsule.addEventListener('keydown', (e) => {
-        if (isDisabled || phase === 'pending' || phase === 'done') return;
+        if (isDisabled) {
+          if (e.key === 'End' || e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            cfg.onDisabledAttempt?.();
+          }
+          return;
+        }
+        if (phase === 'pending' || phase === 'done') return;
         const step = TRAVEL / 10;
         if (e.key === 'End') {
           e.preventDefault();
@@ -3709,518 +3550,17 @@
       };
     };
 
-    const initTearTicket = (host, options = {}) => {
-      if (!host) return null;
-      const GRAVITY = 2400;
-      const RETRACT = 0.17;
-      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-      const rad = (deg) => (deg * Math.PI) / 180;
-      const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-      const f = (n) => n.toFixed(2);
-      const noise = (seed) => {
-        let s = seed | 0;
-        return () => {
-          s = (s + 0x6d2b79f5) | 0;
-          let t = Math.imul(s ^ (s >>> 15), 1 | s);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-      };
-
-      const cfg = {
-        width: options.width ?? 460,
-        height: options.height ?? 240,
-        stubSize: options.stubSize ?? 144,
-        radius: options.radius ?? 4,
-        holes: options.holes ?? 12,
-        holeSize: options.holeSize ?? 6,
-        notch: options.notch ?? 3,
-        roughness: options.roughness ?? 0,
-        tearAngle: options.tearAngle ?? 30,
-        stretch: options.stretch ?? 30,
-        resistance: options.resistance ?? 0.45,
-        rotate: options.rotate ?? 2,
-        tilt: options.tilt ?? true,
-        tiltMax: options.tiltMax ?? 8,
-        tiltReach: options.tiltReach ?? 260,
-        parallax: options.parallax ?? 6,
-        perspective: options.perspective ?? 1000,
-        background: options.background ?? '#0b101d',
-        stubBackground: options.stubBackground ?? '#101729',
-        color: options.color ?? '#f5f5f5',
-        borderColor: options.borderColor ?? 'rgba(255, 255, 255, 0.24)',
-        borderWidth: options.borderWidth ?? 1,
-        recenter: options.recenter ?? true,
-        onTear: options.onTear,
-        bodyHtml: options.bodyHtml ?? '',
-        stubHtml: options.stubHtml ?? ''
-      };
-
-      const buildGeometry = () => {
-        const W = cfg.width;
-        const H = cfg.height;
-        const S = cfg.stubSize;
-        const R = cfg.radius;
-        const x = W - S;
-        const hr = cfg.holeSize / 2;
-        const n = Math.max(1, Math.round(cfg.holes));
-        const span = H - 2 * cfg.notch;
-        const bridge = Math.max(2, (span - n * cfg.holeSize) / (n + 1));
-        const random = noise(n * 7919 + Math.round(H));
-        const pt = (u, v) => `${f(u)},${f(v)}`;
-        const arc = (r, sweep, u, v) => `A${f(r)},${f(r)} 0 0 ${sweep} ${pt(u, v)}`;
-        const bridges = [];
-        for (let i = 0; i <= n; i += 1) {
-          const y0 = cfg.notch + i * (bridge + cfg.holeSize);
-          const y1 = y0 + bridge;
-          const steps = Math.max(2, Math.round(bridge / 2.2));
-          const pts = [];
-          for (let k = 1; k < steps; k += 1) pts.push([x + (random() - 0.5) * 2 * cfg.roughness, y0 + (bridge * k) / steps]);
-          bridges.push({ y0, y1, mid: (y0 + y1) / 2, pts, x, y: (y0 + y1) / 2 });
-        }
-        let body = `M${pt(R, 0)}L${pt(x - cfg.notch, 0)}${arc(cfg.notch, 0, x, cfg.notch)}`;
-        bridges.forEach((b, i) => {
-          b.pts.forEach((p) => { body += `L${pt(p[0], p[1])}`; });
-          body += `L${pt(x, b.y1)}`;
-          if (i < n) body += arc(hr, 0, x, b.y1 + cfg.holeSize);
-        });
-        body += `${arc(cfg.notch, 0, x - cfg.notch, H)}L${pt(R, H)}${arc(R, 1, 0, H - R)}L${pt(0, R)}${arc(R, 1, R, 0)}Z`;
-        let stub = `M${pt(x + cfg.notch, 0)}L${pt(W - R, 0)}${arc(R, 1, W, R)}L${pt(W, H - R)}${arc(R, 1, W - R, H)}L${pt(x + cfg.notch, H)}${arc(cfg.notch, 0, x, H - cfg.notch)}`;
-        for (let i = n; i >= 0; i -= 1) {
-          const b = bridges[i];
-          for (let k = b.pts.length - 1; k >= 0; k -= 1) stub += `L${pt(b.pts[k][0], b.pts[k][1])}`;
-          stub += `L${pt(x, b.y0)}`;
-          if (i > 0) stub += arc(hr, 0, x, b.y0 - cfg.holeSize);
-        }
-        stub += `${arc(cfg.notch, 0, x + cfg.notch, 0)}Z`;
-        const ends = [{ x, y: cfg.notch, v: cfg.notch }, { x, y: H - cfg.notch, v: H - cfg.notch }];
-        const bodyOutline = `M${pt(x, H - cfg.notch)}${arc(cfg.notch, 0, x - cfg.notch, H)}L${pt(R, H)}${arc(R, 1, 0, H - R)}L${pt(0, R)}${arc(R, 1, R, 0)}L${pt(x - cfg.notch, 0)}${arc(cfg.notch, 0, x, cfg.notch)}`;
-        const stubOutline = `M${pt(x, cfg.notch)}${arc(cfg.notch, 0, x + cfg.notch, 0)}L${pt(W - R, 0)}${arc(R, 1, W, R)}L${pt(W, H - R)}${arc(R, 1, W - R, H)}L${pt(x + cfg.notch, H)}${arc(cfg.notch, 0, x, H - cfg.notch)}`;
-        return { cross: H, body, stub, bridges, ends, bodyOutline, stubOutline };
-      };
-
-      const geo = buildGeometry();
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      const fibresHtml = geo.bridges.map(() => '<g><path data-f="near"></path><path data-f="far"></path></g>').join('');
-
-      host.innerHTML = `
-        <div class="tear-ticket" style="
-          --tt-w:${cfg.width}px;
-          --tt-h:${cfg.height}px;
-          --tt-stub:${cfg.stubSize}px;
-          --tt-bg:${cfg.background};
-          --tt-stub-bg:${cfg.stubBackground};
-          --tt-ink:${cfg.color};
-          --tt-edge:${cfg.borderColor};
-          --tt-edge-w:${cfg.borderWidth};
-          --tt-parallax:${cfg.parallax}px;
-          --tt-body-w:${cfg.width - cfg.stubSize}px;
-          --tt-body-h:${cfg.height}px;
-          --tt-fit:1;
-          height:${cfg.height}px;
-        ">
-          <div class="tear-ticket__stage">
-            <div class="tear-ticket__plane">
-              <div class="tear-ticket__piece tear-ticket__piece--body">
-                <svg class="tear-ticket__edge" viewBox="0 0 ${cfg.width} ${cfg.height}" aria-hidden="true">
-                  <path d="${geo.bodyOutline}" />
-                </svg>
-                <div class="tear-ticket__paper" style="clip-path:path('${geo.body}')">
-                  <div class="tear-ticket__content">${cfg.bodyHtml}</div>
-                </div>
-              </div>
-              <svg class="tear-ticket__fibres" aria-hidden="true">${fibresHtml}</svg>
-              <div class="tear-ticket__piece tear-ticket__piece--stub" role="button" tabindex="0" aria-label="Tear off the stub">
-                <svg class="tear-ticket__edge" viewBox="0 0 ${cfg.width} ${cfg.height}" aria-hidden="true">
-                  <path d="${geo.stubOutline}" />
-                </svg>
-                <div class="tear-ticket__paper tear-ticket__paper--stub" style="clip-path:path('${geo.stub}')">
-                  <div class="tear-ticket__stub">${cfg.stubHtml}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <span class="tear-ticket__sr" role="status"></span>
-        </div>
-      `;
-
-      const root = host.querySelector('.tear-ticket');
-      const stage = host.querySelector('.tear-ticket__stage');
-      const plane = host.querySelector('.tear-ticket__plane');
-      const bodyEl = host.querySelector('.tear-ticket__piece--body');
-      const contentEl = host.querySelector('.tear-ticket__content');
-      const stubEl = host.querySelector('.tear-ticket__piece--stub');
-      const srEl = host.querySelector('.tear-ticket__sr');
-      const nearPaths = [...host.querySelectorAll('[data-f="near"]')];
-      const farPaths = [...host.querySelectorAll('[data-f="far"]')];
-
-      let used = false;
-      let fit = 1;
-      let tiltX = 0;
-      let tiltY = 0;
-      let targetTiltX = 0;
-      let targetTiltY = 0;
-      let tiltRaf = 0;
-
-      const s = {
-        raf: 0,
-        last: 0,
-        phase: 'idle',
-        id: null,
-        sign: 1,
-        hinge: { x: 0, y: 0 },
-        hingeV: 0,
-        grab: { x: 0, y: 0 },
-        start: { x: 0, y: 0 },
-        point: { x: 0, y: 0 },
-        a0: 0,
-        theta: 0,
-        thetaV: 0,
-        sx: 0,
-        sy: 0,
-        vx: 0,
-        vy: 0,
-        spin: 0,
-        pvx: 0,
-        pvy: 0,
-        pt: 0,
-        fade: 1,
-        age: 0,
-        bx: 0,
-        bv: 0,
-        snapped: [],
-        snapAt: [],
-        span: []
-      };
-
-      const applyTilt = () => {
-        tiltRaf = 0;
-        tiltX += (targetTiltX - tiltX) * 0.18;
-        tiltY += (targetTiltY - tiltY) * 0.18;
-        plane.style.transform = `perspective(${cfg.perspective}px) rotate(${cfg.rotate}deg) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
-        if (!reduce && cfg.tiltMax > 0) {
-          const depth = cfg.parallax / cfg.tiltMax;
-          contentEl.style.transform = `translate(${(tiltY * depth * 0.22).toFixed(2)}px, ${(-tiltX * depth * 0.22).toFixed(2)}px)`;
-        }
-        if (Math.abs(targetTiltX - tiltX) > 0.05 || Math.abs(targetTiltY - tiltY) > 0.05) {
-          tiltRaf = requestAnimationFrame(applyTilt);
-        }
-      };
-
-      const measure = () => {
-        fit = Math.min(1, root.clientWidth / cfg.width) || 1;
-        root.style.setProperty('--tt-fit', String(fit));
-        root.style.height = `${cfg.height * fit}px`;
-      };
-      measure();
-      new ResizeObserver(measure).observe(root);
-
-      const paint = (now) => {
-        stubEl.style.transform = `translate(${s.sx.toFixed(2)}px, ${s.sy.toFixed(2)}px) rotate(${((s.theta * s.sign * 180) / Math.PI).toFixed(3)}deg)`;
-        stubEl.style.opacity = s.fade.toFixed(3);
-        bodyEl.style.transform = `translateX(${s.bx.toFixed(2)}px)`;
-        const cos = Math.cos(s.theta * s.sign);
-        const sin = Math.sin(s.theta * s.sign);
-        const ly = 1.6;
-        let busy = false;
-        geo.bridges.forEach((b, i) => {
-          const dx = b.x - s.hinge.x;
-          const dy = b.y - s.hinge.y;
-          const tx = s.hinge.x + dx * cos - dy * sin + s.sx;
-          const ty = s.hinge.y + dx * sin + dy * cos + s.sy;
-          const ox = b.x + s.bx;
-          const oy = b.y;
-          const gx = tx - ox;
-          const gy = ty - oy;
-          const gap = Math.hypot(gx, gy);
-          const near = nearPaths[i];
-          const far = farPaths[i];
-          if (!near || !far) return;
-          const live = s.phase !== 'idle' && !reduce;
-          if (!s.snapped[i]) {
-            if (!live || gap < 0.35) {
-              near.style.opacity = '0';
-              far.style.opacity = '0';
-              return;
-            }
-            const k = clamp(gap / cfg.stretch, 0, 1);
-            const sag = gap * 0.18;
-            const w = (1.7 - 1.15 * k).toFixed(2);
-            const sx = gx / 2;
-            const sy = sag + gy / 2;
-            near.setAttribute('d', `M${f(ox)},${f(oy - ly)}Q${f(ox + sx)},${f(oy - ly + sy)} ${f(tx)},${f(ty - ly)}`);
-            far.setAttribute('d', `M${f(ox)},${f(oy + ly)}Q${f(ox + gx - sx)},${f(oy + ly + gy - sy)} ${f(tx)},${f(ty + ly)}`);
-            near.style.strokeWidth = w;
-            far.style.strokeWidth = w;
-            near.style.opacity = '1';
-            far.style.opacity = '1';
-            s.span[i] = gap;
-            return;
-          }
-          const t = (now - s.snapAt[i]) / 1000 / RETRACT;
-          if (!live || t >= 1 || !s.snapAt[i]) {
-            near.style.opacity = '0';
-            far.style.opacity = '0';
-            return;
-          }
-          busy = true;
-          const left = (1 - t) * (1 - t);
-          const len = (s.span[i] || cfg.stretch) * 0.5 * left;
-          const ux = gap > 0.01 ? gx / gap : 1;
-          const uy = gap > 0.01 ? gy / gap : 0;
-          near.setAttribute('d', `M${f(ox)},${f(oy)}L${f(ox + ux * len)},${f(oy + uy * len)}`);
-          far.setAttribute('d', `M${f(tx)},${f(ty)}L${f(tx - ux * len)},${f(ty - uy * len)}`);
-          near.style.strokeWidth = '0.9';
-          far.style.strokeWidth = '0.9';
-          near.style.opacity = left.toFixed(2);
-          far.style.opacity = left.toFixed(2);
-        });
-        return busy;
-      };
-
-      const finish = () => {
-        used = true;
-        stubEl.style.visibility = 'hidden';
-        stubEl.setAttribute('aria-hidden', 'true');
-        stubEl.tabIndex = -1;
-        root.setAttribute('data-used', '');
-        if (cfg.recenter) root.setAttribute('data-shift', 'x');
-        srEl.textContent = 'Used';
-        cfg.onTear?.();
-      };
-
-      const step = (now) => {
-        const dt = clamp((now - s.last) / 1000, 0.001, 0.034);
-        s.last = now;
-        const limit = rad(cfg.tearAngle);
-        if (s.phase === 'held') {
-          const count = geo.bridges.length;
-          let intact = 0;
-          for (let i = 0; i < count; i += 1) if (!s.snapped[i]) intact += 1;
-          const hold = count ? intact / count : 0;
-          const follow = 0.92 * (1 - clamp(cfg.resistance, 0, 0.95) * hold);
-          const a = Math.atan2(s.point.y - s.hinge.y, s.point.x - s.hinge.x);
-          const want = clamp(wrap(a - s.a0) * s.sign * follow, 0, limit + 0.1);
-          s.theta += (want - s.theta) * (1 - Math.exp(-dt / 0.035));
-          const away = clamp(((s.point.x - s.start.x) || 0) * 0.05, -2, 4);
-          const side = clamp(((s.point.y - s.start.y) || 0) * 0.05, -3, 3);
-          s.sx += (away - s.sx) * (1 - Math.exp(-dt / 0.05));
-          s.sy += (side - s.sy) * (1 - Math.exp(-dt / 0.05));
-          const slack = Math.hypot(s.sx, s.sy);
-          let left = 0;
-          geo.bridges.forEach((b, i) => {
-            if (s.snapped[i]) return;
-            const d = Math.abs(b.mid - s.hingeV);
-            if (2 * d * Math.sin(s.theta / 2) + slack > cfg.stretch || s.theta >= limit) {
-              s.snapped[i] = true;
-              s.snapAt[i] = now;
-              s.bv -= 560 / geo.bridges.length;
-            } else left += 1;
-          });
-          if (left === 0) {
-            s.phase = 'free';
-            s.bv -= 150;
-          }
-        } else if (s.phase === 'free') {
-          const cos = Math.cos(s.theta * s.sign);
-          const sin = Math.sin(s.theta * s.sign);
-          const gx = s.grab.x - s.hinge.x;
-          const gy = s.grab.y - s.hinge.y;
-          const wx = s.point.x - s.hinge.x - (gx * cos - gy * sin);
-          const wy = s.point.y - s.hinge.y - (gx * sin + gy * cos);
-          s.sx += (wx - s.sx) * (1 - Math.exp(-dt / 0.045));
-          s.sy += (wy - s.sy) * (1 - Math.exp(-dt / 0.045));
-          const hang = limit * 0.55 + clamp(s.pvx * 0.0009 * s.sign, -0.3, 0.3);
-          s.theta += (hang - s.theta) * (1 - Math.exp(-dt / 0.12));
-        } else if (s.phase === 'drop') {
-          s.age += dt;
-          s.vy += GRAVITY * dt;
-          s.sx += s.vx * dt;
-          s.sy += s.vy * dt;
-          s.theta += s.spin * dt;
-          if (s.age > 0.16) s.fade = clamp(1 - (s.age - 0.16) / 0.42, 0, 1);
-          if (s.fade <= 0) {
-            s.phase = 'idle';
-            finish();
-          }
-        } else if (s.phase === 'return') {
-          s.thetaV += (-300 * s.theta - 24 * s.thetaV) * dt;
-          s.theta += s.thetaV * dt;
-          s.sx += (0 - s.sx) * (1 - Math.exp(-dt / 0.07));
-          s.sy += (0 - s.sy) * (1 - Math.exp(-dt / 0.07));
-          if (Math.abs(s.theta) < 0.0008 && Math.abs(s.thetaV) < 0.01 && Math.hypot(s.sx, s.sy) < 0.05) {
-            s.theta = 0;
-            s.thetaV = 0;
-            s.sx = 0;
-            s.sy = 0;
-            s.snapped = [];
-            s.snapAt = [];
-            s.span = [];
-            s.phase = 'idle';
-          }
-        }
-        s.bv += (-520 * s.bx - 30 * s.bv) * dt;
-        s.bx += s.bv * dt;
-        const busy = paint(now);
-        const moving = Math.abs(s.bx) > 0.02 || Math.abs(s.bv) > 0.5;
-        if (s.phase !== 'idle' || moving || busy) s.raf = requestAnimationFrame(step);
-        else {
-          s.bx = 0;
-          s.bv = 0;
-          paint(now);
-          s.raf = 0;
-        }
-      };
-
-      const run = () => {
-        if (s.raf) return;
-        s.last = performance.now();
-        s.raf = requestAnimationFrame(step);
-      };
-
-      const reset = () => {
-        cancelAnimationFrame(s.raf);
-        Object.assign(s, { raf: 0, phase: 'idle', id: null, theta: 0, thetaV: 0, sx: 0, sy: 0, fade: 1, age: 0, bx: 0, bv: 0 });
-        s.snapped = [];
-        s.snapAt = [];
-        s.span = [];
-        stubEl.style.visibility = '';
-        paint(performance.now());
-      };
-
-      const local = (e) => {
-        const r = stage.getBoundingClientRect();
-        const k = r.width / cfg.width || 1;
-        return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
-      };
-
-      const tearNow = () => {
-        cancelAnimationFrame(s.raf);
-        s.raf = 0;
-        s.phase = 'idle';
-        root.setAttribute('data-instant', '');
-        finish();
-      };
-
-      stubEl.addEventListener('pointerdown', (e) => {
-        if (used || e.button !== 0 || s.id !== null || s.phase === 'drop') return;
-        try { stubEl.setPointerCapture(e.pointerId); } catch {}
-        if (s.phase === 'return' && s.snapped.some(Boolean)) reset();
-        const p = local(e);
-        s.id = e.pointerId;
-        s.start = p;
-        s.point = p;
-        s.pt = performance.now();
-        s.pvx = 0;
-        s.pvy = 0;
-        if (s.theta < 0.01) {
-          const far = p.y < geo.cross / 2;
-          const end = geo.ends[far ? 1 : 0];
-          s.sign = far ? 1 : -1;
-          s.hinge = { x: end.x, y: end.y };
-          s.hingeV = end.v;
-          stubEl.style.transformOrigin = `${s.hinge.x}px ${s.hinge.y}px`;
-        }
-        const cos = Math.cos(-s.theta * s.sign);
-        const sin = Math.sin(-s.theta * s.sign);
-        const ux = p.x - s.sx - s.hinge.x;
-        const uy = p.y - s.sy - s.hinge.y;
-        s.grab = { x: s.hinge.x + ux * cos - uy * sin, y: s.hinge.y + ux * sin + uy * cos };
-        s.a0 = Math.atan2(s.grab.y - s.hinge.y, s.grab.x - s.hinge.x) - (s.theta * s.sign) / 0.92;
-        s.phase = 'held';
-        s.thetaV = 0;
-        targetTiltX = 0;
-        targetTiltY = 0;
-        applyTilt();
-        root.setAttribute('data-grabbing', '');
-        if (!reduce) run();
-      });
-
-      stubEl.addEventListener('pointermove', (e) => {
-        if (s.id !== e.pointerId) return;
-        const p = local(e);
-        const now = performance.now();
-        const dt = Math.max(0.004, (now - s.pt) / 1000);
-        s.pvx += ((p.x - s.point.x) / dt - s.pvx) * 0.35;
-        s.pvy += ((p.y - s.point.y) / dt - s.pvy) * 0.35;
-        s.pt = now;
-        s.point = p;
-      });
-
-      const onStubUp = (e) => {
-        if (s.id !== e.pointerId) return;
-        s.id = null;
-        try {
-          if (stubEl.hasPointerCapture(e.pointerId)) stubEl.releasePointerCapture(e.pointerId);
-        } catch {}
-        root.removeAttribute('data-grabbing');
-        if (reduce) {
-          if (e.type === 'pointerup' && Math.hypot(s.point.x - s.start.x, s.point.y - s.start.y) > 28) tearNow();
-          else reset();
-          return;
-        }
-        if (s.phase === 'free' && e.type !== 'pointerup') {
-          s.phase = 'return';
-        } else if (s.phase === 'free') {
-          const still = performance.now() - s.pt > 80;
-          s.vx = still ? 0 : clamp(s.pvx, -1600, 1600);
-          s.vy = still ? 0 : clamp(s.pvy, -1600, 1200);
-          s.spin = clamp(s.vx * 0.004, -6, 6) + 1.2 * s.sign;
-          s.age = 0;
-          s.phase = 'drop';
-        } else if (s.phase === 'held') {
-          s.phase = 'return';
-        }
-        run();
-      };
-
-      stubEl.addEventListener('pointerup', onStubUp);
-      stubEl.addEventListener('pointercancel', onStubUp);
-      stubEl.addEventListener('lostpointercapture', onStubUp);
-      stubEl.addEventListener('dragstart', (e) => e.preventDefault());
-
-      stubEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && s.id !== null) {
-          e.stopPropagation();
-          s.id = null;
-          root.removeAttribute('data-grabbing');
-          if (reduce) reset();
-          else { s.phase = 'return'; run(); }
-          return;
-        }
-        if (used || s.id !== null || s.phase === 'drop' || (e.key !== 'Enter' && e.key !== ' ')) return;
-        e.preventDefault();
-        if (!e.repeat) tearNow();
-      });
-
-      if (cfg.tilt && !reduce) {
-        window.addEventListener('pointermove', (e) => {
-          if (e.pointerType === 'touch' || s.id !== null) return;
-          const r = root.getBoundingClientRect();
-          if (!r.width) return;
-          const dx = e.clientX - r.left - r.width / 2;
-          const dy = e.clientY - r.top - r.height / 2;
-          const distance = Math.hypot(Math.max(0, Math.abs(dx) - r.width / 2), Math.max(0, Math.abs(dy) - r.height / 2));
-          const proximity = 1 - clamp(distance / Math.max(1, cfg.tiltReach), 0, 1);
-          const strength = cfg.tiltMax * proximity * proximity * (3 - 2 * proximity);
-          targetTiltY = clamp(dx / (r.width / 2 + cfg.tiltReach * 0.4), -1, 1) * strength;
-          targetTiltX = -clamp(dy / (r.height / 2 + cfg.tiltReach * 0.4), -1, 1) * strength;
-          if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
-        });
-      }
-
-      applyTilt();
-      return { focus: () => stubEl.focus({ preventScroll: true }) };
-    };
-
     let hasPaid = false;
     let selectedPlan = 'gift';
     let slideCommitCtrl = null;
 
     if (paymentDialog) {
       const paymentTitleEl = document.getElementById('payment-title');
+      const paymentInfoBtn = document.getElementById('payment-info-btn');
       const paymentCardsBody = document.getElementById('payment-menu-body');
       const paymentSlideStep = document.getElementById('payment-slide-step');
+      const paymentInfoStep = document.getElementById('payment-info-step');
+      const paymentInfoBackBtn = document.getElementById('payment-info-back-btn');
       const paymentSlidePlan = document.getElementById('payment-slide-plan');
       const paymentSlideAmount = document.getElementById('payment-slide-amount');
       const paymentSlideHost = document.getElementById('payment-slide-commit');
@@ -4228,67 +3568,108 @@
       const paymentTermsDetails = document.getElementById('payment-terms-details');
       const paymentBackBtn = document.getElementById('payment-back-btn');
       const paymentTicketStep = document.getElementById('payment-ticket-step');
-      const paymentTicketHost = document.getElementById('payment-tear-ticket');
-      const paymentTicketHint = document.getElementById('payment-ticket-hint');
+      const paymentCardHost = document.getElementById('payment-ascend-card');
       const paymentEnterBtn = document.getElementById('payment-enter-btn');
+      let activePaymentStep = 'cards';
+      let isPaymentInfoOpen = false;
+      let guideHighlightTimer = 0;
+
+      const clearPaymentGuide = () => {
+        if (guideHighlightTimer) {
+          clearTimeout(guideHighlightTimer);
+          guideHighlightTimer = 0;
+        }
+        paymentInfoBtn?.classList.remove('is-guided');
+      };
+
+      const triggerPaymentTermsGuide = () => {
+        paymentDialog.classList.remove('is-shaking');
+        void paymentDialog.offsetWidth;
+        paymentDialog.classList.add('is-shaking');
+        paymentDialog.addEventListener('animationend', () => {
+          paymentDialog.classList.remove('is-shaking');
+        }, { once: true });
+
+        if (paymentInfoBtn) {
+          paymentInfoBtn.classList.add('is-guided');
+          if (guideHighlightTimer) clearTimeout(guideHighlightTimer);
+          guideHighlightTimer = setTimeout(() => {
+            paymentInfoBtn.classList.remove('is-guided');
+            guideHighlightTimer = 0;
+          }, 2800);
+        }
+      };
 
       const finishPaymentEntry = () => {
+        const hunterCardDialog = document.getElementById('hunter-card-dialog');
+        const ascendCardEl = document.getElementById('card');
+        if (ascendCardEl && hunterCardDialog && ascendCardEl.parentElement !== hunterCardDialog) {
+          hunterCardDialog.appendChild(ascendCardEl);
+        }
+        document.getElementById('live-video')?.pause();
         paymentDialog.close();
         showToast(selectedPlan === 'hunter'
           ? '[ SYSTEM ] Hunter plan activated. Welcome, Hunter.'
           : '[ SYSTEM ] Gift plan activated. Welcome, Hunter.');
       };
 
-      const showTicketStep = () => {
-        const isHunter = selectedPlan === 'hunter';
-        const priceLabel = isHunter ? '$10' : '$0';
-        const planLabel = isHunter ? 'HUNTER PLAN' : 'GIFT PLAN';
-        const hunterName = (currentUsername || 'HUNTER').toUpperCase();
-        const passCode = currentUser?.id ? formatHunterCode(currentUser.id) : '0000-ASCEND';
-        const issuedDate = todayStr();
+      const setPaymentInfoOpen = (open) => {
+        if (open && (hasPaid || activePaymentStep === 'ticket')) return;
+        isPaymentInfoOpen = open;
+        if (open) clearPaymentGuide();
+        paymentInfoBtn?.classList.toggle('is-active', open);
+        paymentInfoBtn?.setAttribute('aria-expanded', String(open));
 
+        if (open) {
+          if (paymentCardsBody) paymentCardsBody.hidden = true;
+          if (paymentSlideStep) paymentSlideStep.hidden = true;
+          if (paymentTicketStep) paymentTicketStep.hidden = true;
+          if (paymentInfoStep) paymentInfoStep.hidden = false;
+          if (paymentTitleEl) paymentTitleEl.textContent = 'TERMS & CONDITIONS';
+          return;
+        }
+
+        if (paymentInfoStep) paymentInfoStep.hidden = true;
+        if (paymentCardsBody) paymentCardsBody.hidden = activePaymentStep !== 'cards';
+        if (paymentSlideStep) paymentSlideStep.hidden = activePaymentStep !== 'slide';
+        if (paymentTicketStep) paymentTicketStep.hidden = activePaymentStep !== 'ticket';
+        if (paymentTitleEl) {
+          paymentTitleEl.textContent = activePaymentStep === 'slide'
+            ? 'CONFIRM PAYMENT'
+            : activePaymentStep === 'ticket'
+              ? 'PAYMENT CONFIRMED'
+              : 'SELECT PLAN';
+        }
+      };
+
+      paymentInfoBtn?.addEventListener('click', () => {
+        setPaymentInfoOpen(!isPaymentInfoOpen);
+      });
+
+      paymentInfoBackBtn?.addEventListener('click', () => {
+        setPaymentInfoOpen(false);
+      });
+
+      const showTicketStep = () => {
+        activePaymentStep = 'ticket';
+        isPaymentInfoOpen = false;
+        clearPaymentGuide();
+        if (paymentInfoBtn) {
+          paymentInfoBtn.classList.remove('is-active');
+          paymentInfoBtn.setAttribute('aria-expanded', 'false');
+          paymentInfoBtn.disabled = true;
+          paymentInfoBtn.setAttribute('aria-disabled', 'true');
+        }
+        if (paymentInfoStep) paymentInfoStep.hidden = true;
         if (paymentTitleEl) paymentTitleEl.textContent = 'PAYMENT CONFIRMED';
         if (paymentSlideStep) paymentSlideStep.hidden = true;
         if (paymentTicketStep) paymentTicketStep.hidden = false;
 
-        initTearTicket(paymentTicketHost, {
-          width: 460,
-          height: 240,
-          stubSize: 144,
-          radius: 4,
-          rotate: 2,
-          background: '#0b101d',
-          stubBackground: isHunter ? '#151028' : '#101729',
-          color: '#f5f5f5',
-          borderColor: isHunter ? 'rgba(216, 180, 254, 0.36)' : 'rgba(255, 255, 255, 0.24)',
-          bodyHtml: `
-            <div>
-              <div class="tear-ticket__tag">[ PAYMENT COMPLETE ]</div>
-              <h3 class="tear-ticket__headline">You are now eligible to become a Hunter</h3>
-              <p class="tear-ticket__quote">The System has recorded your oath. Rise daily, conquer every quest, and forge your rank from E to S.</p>
-            </div>
-            <div class="tear-ticket__meta">
-              <span>${hunterName}</span>
-              <span>${planLabel}</span>
-              <span>${issuedDate}</span>
-            </div>
-          `,
-          stubHtml: `
-            <div>
-              <p class="tear-ticket__stub-title">HUNTER PASS</p>
-              <p class="tear-ticket__stub-price">${priceLabel}</p>
-              <p class="tear-ticket__stub-sub">${isHunter ? 'Hunter' : 'Gift'}</p>
-            </div>
-            <div class="tear-ticket__stub-foot">
-              <div>NO. ${passCode}</div>
-              <div>DRAG TO TEAR</div>
-            </div>
-          `,
-          onTear: () => {
-            if (paymentTicketHint) paymentTicketHint.textContent = 'Hunter Pass validated. Entering Ascend...';
-            setTimeout(finishPaymentEntry, 850);
-          }
-        });
+        const ascendCardEl = document.getElementById('card');
+        if (ascendCardEl && paymentCardHost) {
+          paymentCardHost.appendChild(ascendCardEl);
+        }
+        window.playAscendCardIntro?.();
       };
 
       paymentEnterBtn?.addEventListener('click', finishPaymentEntry);
@@ -4307,6 +3688,10 @@
 
       const showSlideStep = (plan) => {
         selectedPlan = plan;
+        activePaymentStep = 'slide';
+        isPaymentInfoOpen = false;
+        paymentInfoBtn?.classList.remove('is-active');
+        paymentInfoBtn?.setAttribute('aria-expanded', 'false');
         const isHunter = plan === 'hunter';
         if (paymentTitleEl) paymentTitleEl.textContent = 'CONFIRM PAYMENT';
         if (paymentSlidePlan) paymentSlidePlan.textContent = isHunter ? 'HUNTER PLAN' : 'GIFT PLAN';
@@ -4315,9 +3700,9 @@
             ? '$10 <span>/month</span>'
             : '$0 <span>/month</span>';
         }
+        if (paymentInfoStep) paymentInfoStep.hidden = true;
         if (paymentCardsBody) paymentCardsBody.hidden = true;
         if (paymentSlideStep) paymentSlideStep.hidden = false;
-        if (paymentTermsCheckbox) paymentTermsCheckbox.checked = false;
         if (paymentTermsDetails) paymentTermsDetails.open = false;
 
         slideCommitCtrl = initSlideCommit(paymentSlideHost, {
@@ -4332,7 +3717,8 @@
           height: 54,
           radius: 0,
           holdMs: 0,
-          disabled: true,
+          disabled: !(paymentTermsCheckbox?.checked),
+          onDisabledAttempt: triggerPaymentTermsGuide,
           onConfirm: async () => {
             if (paymentBackBtn) paymentBackBtn.disabled = true;
             if (currentUser) {
@@ -4356,6 +3742,7 @@
 
       paymentBackBtn?.addEventListener('click', () => {
         if (hasPaid) return;
+        activePaymentStep = 'cards';
         slideCommitCtrl?.reset();
         if (paymentTitleEl) paymentTitleEl.textContent = 'SELECT PLAN';
         if (paymentSlideStep) paymentSlideStep.hidden = true;
@@ -5405,8 +4792,7 @@
       const isLive = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       root.classList.toggle('is-live', isLive);
 
-      openBtn.addEventListener('click', () => {
-        if (!dialog.open) dialog.showModal();
+      const playIntro = () => {
         x.p = 0.62;
         y.p = -0.55;
         x.v = 0;
@@ -5425,6 +4811,13 @@
         } else {
           liveVideo?.pause();
         }
+      };
+
+      window.playAscendCardIntro = playIntro;
+
+      openBtn.addEventListener('click', () => {
+        if (!dialog.open) dialog.showModal();
+        playIntro();
       });
 
       dialog.addEventListener('close', () => {
