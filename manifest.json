@@ -1,0 +1,16 @@
+{
+  "name": "Ascend — System",
+  "short_name": "Ascend",
+  "description": "Solo Leveling-inspired personal training & discipline system.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070B14",
+  "theme_color": "#070B14",
+  "icons": [
+    {
+      "src": "assets/bg-poster.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070B14">
   <title>Ascend — System</title>
+  <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://ysnaygdvebqlzyysupyo.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cinzel+Decorative:wght@400;700;900&family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -34,6 +38,21 @@
       color: #f8fafc;
       font-family: var(--font-body);
       -webkit-font-smoothing: antialiased;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    * {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
 
     body {
@@ -121,6 +140,16 @@
       cursor: pointer;
     }
 
+    button,
+    a,
+    .side-nav__link,
+    .sys-btn,
+    .icon-btn,
+    .dq-count-btn,
+    .dq-check-btn {
+      touch-action: manipulation;
+    }
+
     html.custom-cursor-enabled,
     html.custom-cursor-enabled body,
     html.custom-cursor-enabled .step-btn:disabled {
@@ -149,7 +178,10 @@
     html.custom-cursor-enabled .dq-info-box,
     html.custom-cursor-enabled .dq-count-btn,
     html.custom-cursor-enabled .dq-check-btn:not(:disabled),
-    html.custom-cursor-enabled .dq-restore-btn {
+    html.custom-cursor-enabled .dq-restore-btn,
+    html.custom-cursor-enabled .side-nav__link,
+    html.custom-cursor-enabled .sys-btn:not(:disabled),
+    html.custom-cursor-enabled .tier-pill {
       cursor: url("assets/cursor-hand-28.png") 8 4, pointer;
       cursor: image-set(
         url("assets/cursor-hand-28.png") 1x,
@@ -180,16 +212,213 @@
       pointer-events: none;
     }
 
+    .app-frame {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      align-items: stretch;
+      transition: opacity 0.55s ease;
+    }
+
+    body:not(.is-ready) .app-frame {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .app-frame {
+      /* opacity transition moved above */
+    }
+
+    /* Left Sidebar Navigation */
+    .side-nav {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      width: 248px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 1.75rem 1.15rem 1.5rem;
+      background: rgba(8, 12, 22, 0.62);
+      backdrop-filter: blur(24px) saturate(1.25);
+      -webkit-backdrop-filter: blur(24px) saturate(1.25);
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35);
+      z-index: 30;
+    }
+
+    .side-nav__brand {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2rem;
+      padding: 0 0.5rem 1.35rem;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .side-nav__list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-block-start: 1.35rem;
+      flex: 1;
+    }
+
+    .side-nav__link {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.72rem 0.85rem;
+      border: 1px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: rgba(226, 232, 240, 0.68);
+      font-family: var(--font-quest-display);
+      font-size: 0.84rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-align: left;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .side-nav__link:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .side-nav__link:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 2px;
+    }
+
+    .side-nav__link[aria-current="page"] {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: inset 3px 0 0 #ffffff, 0 0 18px rgba(255, 255, 255, 0.08);
+    }
+
+    .side-nav__link svg {
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+
+    .side-nav__link[aria-current="page"] svg {
+      opacity: 1;
+    }
+
+    .side-nav__badge {
+      margin-inline-start: auto;
+      font-family: var(--font-system);
+      font-size: 0.5625rem;
+      letter-spacing: 0.08em;
+      padding: 0.15rem 0.35rem;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .side-nav__footer {
+      margin-block-start: auto;
+      padding-block-start: 1.15rem;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .side-mini-card {
+      padding: 0.75rem 0.85rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(7, 11, 20, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .side-mini-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .side-mini-name {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .side-mini-rank {
+      font-family: var(--font-system);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      color: rgba(226, 232, 240, 0.65);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+    }
+
     .app-shell {
       position: relative;
       z-index: 1;
+      flex: 1;
+      min-width: 0;
       min-height: 100dvh;
-      max-width: 1080px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 2rem 1.75rem 3rem;
+      padding: 2rem 2rem 3.5rem;
       display: flex;
       flex-direction: column;
       gap: 2rem;
+    }
+
+    .page-view {
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    .page-view[hidden] {
+      display: none;
+    }
+
+    .page-intro {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .page-heading {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+    }
+
+    .page-sub {
+      font-family: var(--font-quest);
+      font-size: 0.85rem;
+      color: rgba(226, 232, 240, 0.66);
+      margin-block-start: 0.25rem;
     }
 
     /* Minimal Top Bar */
@@ -332,6 +561,7 @@
       position: relative;
       height: 100%;
       padding: 2.1rem 2.15rem 1.85rem;
+      contain: layout style;
       border-radius: 0;
       background: var(--surface-glass);
       backdrop-filter: blur(24px) saturate(1.25);
@@ -1945,6 +2175,513 @@
       color: rgba(255, 255, 255, 0.93);
     }
 
+    /* Shared Sub-Page Cards & Controls */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.75rem;
+      align-items: stretch;
+    }
+
+    .feature-grid--full {
+      grid-template-columns: 1fr;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .metric-card {
+      padding: 1.15rem 1.25rem;
+      background: var(--surface-glass);
+      backdrop-filter: blur(24px) saturate(1.25);
+      -webkit-backdrop-filter: blur(24px) saturate(1.25);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .metric-label {
+      font-family: var(--font-system);
+      font-size: 0.625rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.58);
+    }
+
+    .metric-value {
+      font-family: var(--font-quest-display);
+      font-size: 1.45rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+    }
+
+    .metric-sub {
+      font-family: var(--font-quest);
+      font-size: 0.75rem;
+      color: rgba(226, 232, 240, 0.6);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-block-end: 0.9rem;
+      border-bottom: 1px solid var(--hairline);
+      margin-block-end: 1.15rem;
+    }
+
+    .card-title-sm {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .card-kicker {
+      font-family: var(--font-system);
+      font-size: 0.625rem;
+      letter-spacing: 0.12em;
+      color: rgba(226, 232, 240, 0.55);
+      text-transform: uppercase;
+    }
+
+    .sys-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      font-family: var(--font-quest);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .sys-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.16);
+    }
+
+    .sys-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .sys-btn--accent {
+      border-color: rgba(0, 229, 255, 0.5);
+      background: rgba(0, 229, 255, 0.08);
+    }
+
+    .sys-btn--accent:hover:not(:disabled) {
+      background: rgba(0, 229, 255, 0.18);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.25);
+    }
+
+    .sys-btn--danger {
+      border-color: rgba(255, 77, 109, 0.5);
+      background: rgba(255, 77, 109, 0.08);
+      color: #ffe4e9;
+    }
+
+    .sys-btn--danger:hover:not(:disabled) {
+      background: rgba(255, 77, 109, 0.2);
+      border-color: var(--accent-danger);
+    }
+
+    .sys-input,
+    .sys-select {
+      min-width: 0;
+      width: 100%;
+      height: 36px;
+      padding: 0 0.7rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 0;
+      background: rgba(7, 11, 20, 0.65);
+      color: #ffffff;
+      font-family: var(--font-quest);
+      font-size: 0.82rem;
+    }
+
+    .sys-input:focus,
+    .sys-select:focus {
+      outline: 1px solid var(--accent-cyan);
+      border-color: var(--accent-cyan);
+    }
+
+    /* Quests & Gates */
+    .tier-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .tier-pill {
+      padding: 0.32rem 0.65rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(7, 11, 20, 0.5);
+      color: rgba(226, 232, 240, 0.7);
+      font-family: var(--font-system);
+      font-size: 0.625rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tier-pill.is-active {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
+    }
+
+    .custom-quest-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 68px 72px auto;
+      gap: 0.45rem;
+      margin-block-end: 1.1rem;
+    }
+
+    .quest-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .quest-item-row:last-child {
+      border-bottom: 0;
+    }
+
+    .quest-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .stat-tag {
+      font-family: var(--font-system);
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      padding: 0.18rem 0.42rem;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.85);
+      flex-shrink: 0;
+    }
+
+    .gate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .gate-card {
+      padding: 1rem 1.1rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(7, 11, 20, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .gate-card__top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .gate-card__title {
+      font-family: var(--font-quest-display);
+      font-size: 0.95rem;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+    }
+
+    .gate-card__reward {
+      font-family: var(--font-system);
+      font-size: 0.625rem;
+      letter-spacing: 0.08em;
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    .gate-card__desc {
+      font-family: var(--font-quest);
+      font-size: 0.8rem;
+      color: rgba(226, 232, 240, 0.68);
+    }
+
+    .gate-card__foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-block-start: 0.2rem;
+    }
+
+    .timer-display {
+      font-family: var(--font-system);
+      font-size: 2.35rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.3);
+      padding-block: 0.85rem;
+    }
+
+    .timer-controls {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Analytics */
+    .radar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .radar-svg {
+      width: 100%;
+      max-width: 260px;
+      height: auto;
+      overflow: visible;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .heatmap-cell {
+      aspect-ratio: 1;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .heatmap-cell:hover {
+      transform: scale(1.15);
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .heatmap-cell[data-level="1"] { background: rgba(255, 255, 255, 0.2); }
+    .heatmap-cell[data-level="2"] { background: rgba(255, 255, 255, 0.45); }
+    .heatmap-cell[data-level="3"] { background: rgba(255, 255, 255, 0.82); box-shadow: 0 0 8px rgba(255, 255, 255, 0.35); }
+    .heatmap-cell[data-level="penalty"] { background: rgba(255, 77, 109, 0.38); border-color: rgba(255, 77, 109, 0.7); }
+
+    .heatmap-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-block-start: 0.85rem;
+      font-family: var(--font-quest);
+      font-size: 0.75rem;
+      color: rgba(226, 232, 240, 0.6);
+    }
+
+    .pr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.68rem 0;
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--font-quest);
+      font-size: 0.86rem;
+    }
+
+    .pr-row:last-child {
+      border-bottom: 0;
+    }
+
+    .pr-val {
+      font-family: var(--font-system);
+      font-size: 0.82rem;
+      color: #ffffff;
+    }
+
+    /* Association */
+    .raid-bar-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .raid-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, rgba(255, 77, 109, 0.75), #ff8fa3);
+      box-shadow: 0 0 14px rgba(255, 77, 109, 0.55);
+      transition: width 0.3s ease;
+    }
+
+    .leaderboard-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto auto;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.72rem 0.6rem;
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--font-quest);
+      font-size: 0.85rem;
+    }
+
+    .leaderboard-row:last-child {
+      border-bottom: 0;
+    }
+
+    .leaderboard-row.is-self {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .lb-pos {
+      font-family: var(--font-system);
+      font-size: 0.75rem;
+      color: rgba(226, 232, 240, 0.65);
+      text-align: center;
+    }
+
+    .lb-exp {
+      font-family: var(--font-system);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    #association-leaderboard {
+      min-height: 440px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lb-state-center {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .mini-ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #ffffff;
+      animation: loader-spin 0.75s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes lb-fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .leaderboard-row {
+      animation: lb-fade-in 0.28s ease both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .leaderboard-row {
+        animation: none;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .side-nav {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        transform: translateX(-100%);
+        transition: transform 0.24s ease;
+        z-index: 60;
+      }
+
+      .side-nav.is-open {
+        transform: translateX(0);
+      }
+
+      .sidebar-backdrop.is-visible {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        background: rgba(4, 7, 15, 0.65);
+        backdrop-filter: blur(4px);
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 1.15rem 1rem 2.5rem;
+        gap: 1.35rem;
+      }
+
+      .glass-panel {
+        padding: 1.5rem 1.25rem;
+      }
+
+      .leaderboard-row {
+        grid-template-columns: 28px 1fr auto;
+        gap: 0.5rem;
+      }
+
+      .leaderboard-row .card-kicker {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .metric-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 900px) {
       .dashboard-grid {
         grid-template-columns: 1fr;
@@ -2282,15 +3019,90 @@
   </video>
   <div class="bg-glass" aria-hidden="true"></div>
 
-  <div class="app-shell">
-    <header class="hud-bar">
-      <div class="brand-group">
+  <div class="app-frame">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+    <aside class="side-nav" id="side-nav" aria-label="System Navigation">
+      <div class="side-nav__brand">
         <span class="brand-title">ASCEND</span>
-        <span class="system-pill">
-          <span class="system-dot" aria-hidden="true"></span>
-          <span>SYSTEM</span>
-        </span>
       </div>
+
+      <nav aria-label="Primary">
+        <ul class="side-nav__list" id="side-nav-list">
+          <li>
+            <button class="side-nav__link" type="button" data-nav="system" aria-current="page">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+              </svg>
+              <span>System</span>
+            </button>
+          </li>
+          <li>
+            <button class="side-nav__link" type="button" data-nav="quests">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              <span>Quests &amp; Gates</span>
+            </button>
+          </li>
+          <li>
+            <button class="side-nav__link" type="button" data-nav="analytics">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+              <span>Analytics</span>
+            </button>
+          </li>
+          <li>
+            <button class="side-nav__link" type="button" data-nav="association">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Association</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="side-nav__footer">
+        <div class="side-mini-card">
+          <div class="side-mini-meta">
+            <span class="side-mini-name" id="side-mini-name">HUNTER</span>
+            <span class="side-mini-rank" id="side-mini-rank">E-RANK &middot; LV. 1</span>
+          </div>
+          <button class="icon-btn" type="button" id="open-heatmap-btn" aria-label="Training Heatmap" title="Training Heatmap" style="width:32px;height:32px;flex-shrink:0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+              <line x1="8" y1="2" x2="8" y2="18" />
+              <line x1="16" y1="6" x2="16" y2="22" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-shell">
+      <header class="hud-bar">
+        <div class="brand-group" style="flex-direction: row; align-items: center; gap: 0.75rem;">
+          <button class="icon-btn mobile-menu-btn" type="button" id="mobile-menu-btn" aria-label="Open navigation" aria-controls="side-nav" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div style="display:flex;flex-direction:column;gap:0.15rem;">
+            <span class="brand-title" id="hud-page-title">ASCEND</span>
+            <span class="system-pill">
+              <span class="system-dot" aria-hidden="true"></span>
+              <span>SYSTEM</span>
+            </span>
+          </div>
+        </div>
 
       <div class="hud-center">
         <div class="exp-wrap">
@@ -2305,6 +3117,12 @@
       </div>
 
       <div class="hud-actions">
+        <button class="icon-btn" type="button" id="sound-mute-btn" aria-label="Toggle Sound Effects" title="Toggle Sound Effects">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+        </button>
         <button class="icon-btn" type="button" id="hunter-card-btn" aria-label="Hunter Card" title="Hunter Card">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="5" width="20" height="14" rx="2" />
@@ -2328,7 +3146,8 @@
       </div>
     </header>
 
-    <main class="dashboard-grid">
+    <section class="page-view" id="page-system" data-page="system">
+      <main class="dashboard-grid">
       <!-- Left: Status Window -->
       <section class="glass-panel" aria-labelledby="status-heading">
         <div class="status-header-box">
@@ -2400,6 +3219,117 @@
         </button>
       </div>
     </main>
+    </section>
+
+    <!-- Page 2: Quests & Gates -->
+    <section class="page-view" id="page-quests" data-page="quests" hidden>
+      <div class="page-intro">
+        <div>
+          <h1 class="page-heading">Quests &amp; Gates</h1>
+        </div>
+      </div>
+
+      <!-- Weekly Dungeon Gates -->
+      <article class="glass-panel">
+        <div class="card-head">
+          <h2 class="card-title-sm">Weekly Dungeon Gates</h2>
+          <span class="card-kicker" id="gates-reset-kicker">WEEKLY</span>
+        </div>
+        <div style="min-height:220px;display:grid;place-items:center;text-align:center;padding:2rem 1rem;">
+          <p style="font-family:var(--font-display);font-size:1.35rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#ffffff;text-shadow:0 0 14px rgba(255,255,255,0.35);">Coming Soon</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Page 3: Analytics -->
+    <section class="page-view" id="page-analytics" data-page="analytics" hidden>
+      <div class="page-intro">
+        <div>
+          <h1 class="page-heading">Hunter Analytics</h1>
+          <p class="page-sub">Stat distribution, 12-week training consistency, and personal records.</p>
+        </div>
+      </div>
+
+      <div class="metric-row" id="analytics-metrics">
+        <div class="metric-card">
+          <span class="metric-label">Lifetime Push-ups</span>
+          <span class="metric-value" id="pr-total-pushups">0</span>
+          <span class="metric-sub" id="pr-today-target">Daily Quest tracked</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Distance Run</span>
+          <span class="metric-value" id="pr-total-run">0 km</span>
+          <span class="metric-sub" id="pr-best-run-sub">Best single: 0 km</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Best Streak</span>
+          <span class="metric-value" id="pr-longest-streak">0 Days</span>
+          <span class="metric-sub" id="pr-current-streak-sub">Current: 0 Days</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Quests Cleared</span>
+          <span class="metric-value" id="pr-dungeons">0</span>
+          <span class="metric-sub" id="pr-class-sub">Class: Awakened</span>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <!-- 5-Axis Stat Radar -->
+        <article class="glass-panel">
+          <div class="card-head">
+            <h2 class="card-title-sm">Stat Radar</h2>
+            <span class="card-kicker" id="radar-archetype">SHADOW STRIKER</span>
+          </div>
+          <div class="radar-wrap">
+            <svg class="radar-svg" id="stat-radar-svg" viewBox="0 0 260 240" aria-label="5-Axis Hunter Stat Radar Chart"></svg>
+          </div>
+        </article>
+
+        <!-- Personal Records -->
+        <article class="glass-panel">
+          <div class="card-head">
+            <h2 class="card-title-sm">Personal Records</h2>
+            <span class="card-kicker">VERIFIED LOGS</span>
+          </div>
+          <div>
+            <div class="pr-row"><span>Best Daily Push-ups</span><span class="pr-val" id="pr-best-pushups">0 reps</span></div>
+            <div class="pr-row"><span>Best Daily Sit-ups</span><span class="pr-val" id="pr-best-situps">0 reps</span></div>
+            <div class="pr-row"><span>Best Daily Squats</span><span class="pr-val" id="pr-best-squats">0 reps</span></div>
+            <div class="pr-row"><span>Best Daily Run</span><span class="pr-val" id="pr-best-run">0 km</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Page 4: Association -->
+    <section class="page-view" id="page-association" data-page="association" hidden>
+      <!-- Global Leaderboard -->
+      <article class="glass-panel">
+        <div class="card-head" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0.75rem;">
+          <h2 class="card-title-sm" style="justify-self:start;">Global Leaderboard</h2>
+          <h1 class="page-heading" style="font-size:1.05rem;text-align:center;margin:0;">Hunter Association</h1>
+          <div style="display:flex;align-items:center;gap:0.6rem;justify-self:end;">
+            <span class="card-kicker" id="lb-status-kicker">GLOBAL</span>
+            <button class="sys-btn" type="button" id="lb-refresh-btn" style="padding:0.25rem 0.6rem;font-size:0.68rem;">Refresh</button>
+          </div>
+        </div>
+        <div id="association-leaderboard"></div>
+        <div id="lb-pagination" style="align-items:center;justify-content:space-between;margin-block-start:1rem;padding-block-start:0.85rem;border-top:1px solid var(--hairline);" hidden>
+          <button class="icon-btn" type="button" id="lb-prev-btn" aria-label="Previous page" title="Previous 10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <span class="card-kicker" id="lb-page-label">PAGE 1 / 1</span>
+          <button class="icon-btn" type="button" id="lb-next-btn" aria-label="Next page" title="Next 10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </article>
+    </section>
+    </div>
   </div>
 
   <!-- User's Own Ascend Reflective Card Modal (Live Mode) -->
@@ -2450,6 +3380,35 @@
     </article>
   </dialog>
 
+  <dialog id="heatmap-dialog" class="system-dialog" closedby="any" aria-labelledby="heatmap-dialog-title" style="width:min(92vw, 560px);">
+    <form class="dialog-form" method="dialog">
+      <button class="dq-close-btn" type="submit" aria-label="Close heatmap">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+          <line x1="2" y1="2" x2="12" y2="12" />
+          <line x1="12" y1="2" x2="2" y2="12" />
+        </svg>
+      </button>
+
+      <div class="system-toast-header">
+        <div class="system-toast-icon" aria-hidden="true">
+          <span class="dq-info-badge">i</span>
+        </div>
+        <div class="system-toast-title-box">
+          <h2 class="system-toast-title" id="heatmap-dialog-title">TRAINING HEATMAP</h2>
+        </div>
+      </div>
+
+      <p class="settings-subtitle">Last 84 days of Daily Quest consistency.</p>
+
+      <div class="heatmap-grid" id="training-heatmap"></div>
+      <div class="heatmap-legend">
+        <span>Less</span>
+        <span>Cleared (White)</span>
+        <span>More</span>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="settings-dialog" class="system-dialog" closedby="any" aria-labelledby="settings-title">
     <form class="dialog-form" method="dialog">
       <button class="dq-close-btn" type="submit" aria-label="Close settings">
@@ -2476,6 +3435,22 @@
           <span class="setting-desc">Replace default pointer with custom shadow cursor</span>
         </span>
         <input id="custom-cursor-toggle" class="setting-switch" type="checkbox" switch role="switch">
+      </label>
+
+      <label class="setting-row" for="sound-effects-toggle">
+        <span class="setting-info">
+          <span class="setting-name">SYSTEM AUDIO</span>
+          <span class="setting-desc">Play System click and alert sound effects</span>
+        </span>
+        <input id="sound-effects-toggle" class="setting-switch" type="checkbox" switch role="switch" checked>
+      </label>
+
+      <label class="setting-row" for="daily-reminder-toggle">
+        <span class="setting-info">
+          <span class="setting-name">DAILY QUEST REMINDER</span>
+          <span class="setting-desc">Notify 2 hours before midnight reset</span>
+        </span>
+        <input id="daily-reminder-toggle" class="setting-switch" type="checkbox" switch role="switch">
       </label>
 
       <div class="setting-row">
@@ -3944,6 +4919,15 @@
       document.getElementById('player-streak').textContent = `${stats.streak} ${stats.streak === 1 ? 'Day' : 'Days'}`;
       document.getElementById('stat-points').textContent = stats.stat_points;
       document.getElementById('penalty-banner').classList.toggle('is-visible', !!stats.penalty_active);
+      const sideName = document.getElementById('side-mini-name');
+      const sideRank = document.getElementById('side-mini-rank');
+      if (sideName) sideName.textContent = currentUsername || 'HUNTER';
+      if (sideRank) sideRank.textContent = `${stats.rank} · LV. ${stats.level}`;
+      if (typeof window.renderAscendRadar === 'function') window.renderAscendRadar();
+      if (typeof window.refreshAscendAnalytics === 'function') window.refreshAscendAnalytics();
+      if (typeof window.renderAscendLeaderboard === 'function' && !document.getElementById('page-association')?.hidden) {
+        window.renderAscendLeaderboard();
+      }
       renderHunterCard();
     };
 
@@ -4155,6 +5139,7 @@
       // Optimistic UI update for instant checkbox/counter feedback
       daily = { ...daily, [task.key]: clamped };
       renderDaily();
+      if (typeof window.refreshAscendAnalytics === 'function') window.refreshAscendAnalytics();
 
       const { data, error } = await supabaseClient
         .from('daily_progress')
@@ -4212,11 +5197,30 @@
         bgVideo.addEventListener('canplay', markBgReady, { once: true });
       }
       bgVideo.play().catch(() => {});
+
+      const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const syncBgPlayback = () => {
+        const liveVid = document.getElementById('live-video');
+        const cardDialog = document.getElementById('hunter-card-dialog');
+        if (document.hidden || !document.hasFocus()) {
+          bgVideo.pause();
+          liveVid?.pause();
+        } else if (!prefersReducedMotion()) {
+          bgVideo.play().catch(() => {});
+          if (cardDialog?.open) liveVid?.play().catch(() => {});
+        }
+      };
+      document.addEventListener('visibilitychange', syncBgPlayback);
+      window.addEventListener('blur', () => {
+        bgVideo.pause();
+        document.getElementById('live-video')?.pause();
+      });
+      window.addEventListener('focus', syncBgPlayback);
     } else {
       markBgReady();
     }
 
-    const waitForVideo = (videoEl, timeoutMs = 2000) => new Promise(resolve => {
+    const waitForVideo = (videoEl, timeoutMs = 150) => new Promise(resolve => {
       if (!videoEl || videoEl.readyState >= 2) {
         markBgReady();
         resolve();
@@ -4247,25 +5251,24 @@
         return;
       }
       currentUser = session.user;
+      const today = todayStr();
+      const yesterday = yesterdayStr();
 
-      const { data: profile } = await supabaseClient
-        .from('profiles')
-        .select('username')
-        .eq('id', currentUser.id)
-        .maybeSingle();
+      // Parallelize initial profile, stats, and today's daily_progress queries
+      const [profileRes, statsRes, dailyRes] = await Promise.all([
+        supabaseClient.from('profiles').select('username').eq('id', currentUser.id).maybeSingle(),
+        supabaseClient.from('player_stats').select('*').eq('user_id', currentUser.id).maybeSingle(),
+        supabaseClient.from('daily_progress').select('*').eq('user_id', currentUser.id).eq('quest_date', today).maybeSingle()
+      ]);
 
+      const profile = profileRes.data;
       currentUsername =
         (profile?.username || currentUser.user_metadata?.username || 'Hunter').toUpperCase();
       currentRealName =
         (currentUser.user_metadata?.full_name || currentUsername).trim();
       document.getElementById('status-heading').textContent = currentUsername;
 
-      let { data: statsRow } = await supabaseClient
-        .from('player_stats')
-        .select('*')
-        .eq('user_id', currentUser.id)
-        .maybeSingle();
-
+      let statsRow = statsRes.data;
       if (!statsRow) {
         const { data: inserted } = await supabaseClient
           .from('player_stats')
@@ -4277,8 +5280,6 @@
       stats = statsRow;
 
       // Check missed day for Penalty Quest
-      const today = todayStr();
-      const yesterday = yesterdayStr();
       if (stats.last_completed_date && stats.last_completed_date < yesterday && !stats.penalty_active) {
         const { data: updatedStats } = await supabaseClient
           .from('player_stats')
@@ -4289,13 +5290,7 @@
         if (updatedStats) stats = updatedStats;
       }
 
-      let { data: dailyRow } = await supabaseClient
-        .from('daily_progress')
-        .select('*')
-        .eq('user_id', currentUser.id)
-        .eq('quest_date', today)
-        .maybeSingle();
-
+      let dailyRow = dailyRes.data;
       if (!dailyRow) {
         const { data: insertedDaily } = await supabaseClient
           .from('daily_progress')
@@ -4311,6 +5306,9 @@
       renderDaily();
       updateTimer();
       setInterval(updateTimer, 1000);
+      if (typeof window.loadAscendAppData === 'function') {
+        window.loadAscendAppData();
+      }
 
       await Promise.all([
         document.fonts?.ready ?? Promise.resolve(),
@@ -4321,7 +5319,84 @@
         hasPaid = true;
       } else {
         paymentDialog?.showModal();
+        window.playAscendThemeFadeIn?.();
       }
+    })();
+
+    // Smooth Fade-In Theme Audio (Payment Menu & Hunter Card only, single play)
+    (() => {
+      const themeAudio = new Audio('assets/theme.mp3');
+      themeAudio.preload = 'auto';
+      themeAudio.loop = false;
+
+      let fadeRaf = 0;
+      const TARGET_VOL = 0.65;
+      const FADE_IN_MS = 2800;
+      const FADE_OUT_MS = 350;
+
+      const cancelFade = () => {
+        if (fadeRaf) {
+          cancelAnimationFrame(fadeRaf);
+          fadeRaf = 0;
+        }
+      };
+
+      const animateVolume = (from, to, duration, onDone) => {
+        cancelFade();
+        const start = performance.now();
+        const step = (now) => {
+          const t = Math.min(1, (now - start) / duration);
+          // Smooth ease-in-out curve
+          const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          themeAudio.volume = Math.max(0, Math.min(1, from + (to - from) * eased));
+          if (t < 1) {
+            fadeRaf = requestAnimationFrame(step);
+          } else {
+            fadeRaf = 0;
+            onDone?.();
+          }
+        };
+        fadeRaf = requestAnimationFrame(step);
+      };
+
+      window.playAscendThemeFadeIn = () => {
+        if (window.__ascendSoundEnabled === false) return;
+        cancelFade();
+        themeAudio.pause();
+        themeAudio.currentTime = 0;
+        themeAudio.volume = 0;
+
+        const beginFade = () => animateVolume(0, TARGET_VOL, FADE_IN_MS);
+        const playPromise = themeAudio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(beginFade).catch(() => {
+            const unlock = () => {
+              if (window.__ascendSoundEnabled === false) return;
+              if (!paymentDialog?.open && !document.getElementById('hunter-card-dialog')?.open) return;
+              themeAudio.currentTime = 0;
+              themeAudio.volume = 0;
+              themeAudio.play().then(beginFade).catch(() => {});
+            };
+            document.addEventListener('pointerdown', unlock, { once: true, capture: true });
+            document.addEventListener('keydown', unlock, { once: true, capture: true });
+          });
+        } else {
+          beginFade();
+        }
+      };
+
+      window.stopAscendTheme = () => {
+        if (themeAudio.paused) {
+          cancelFade();
+          return;
+        }
+        animateVolume(themeAudio.volume, 0, FADE_OUT_MS, () => {
+          themeAudio.pause();
+          themeAudio.currentTime = 0;
+        });
+      };
+
+      paymentDialog?.addEventListener('close', () => window.stopAscendTheme?.());
     })();
 
     (() => {
@@ -4370,6 +5445,7 @@
       document.addEventListener('keydown', unlockAudio, { capture: true, passive: true });
 
       const playClick = async () => {
+        if (window.__ascendSoundEnabled === false) return;
         if (ctx && clickBuffer) {
           if (ctx.state === 'suspended') {
             try { await ctx.resume(); } catch {}
@@ -4393,7 +5469,9 @@
         '[role="switch"]:not([aria-disabled="true"])',
         '[data-action="toggle"]:not(:disabled)',
         '[aria-pressed]:not(:disabled)',
-        'label[for]'
+        'label[for]',
+        '.side-nav__link',
+        '#open-heatmap-btn'
       ].join(',');
 
       const isToggleTarget = (el) => {
@@ -4818,10 +5896,12 @@
       openBtn.addEventListener('click', () => {
         if (!dialog.open) dialog.showModal();
         playIntro();
+        window.playAscendThemeFadeIn?.();
       });
 
       dialog.addEventListener('close', () => {
         liveVideo?.pause();
+        window.stopAscendTheme?.();
       });
 
       if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -4837,6 +5917,415 @@
           if (!inside) dialog.close();
         });
       }
+    })();
+
+    // Sidebar Navigation, Quests & Gates, Analytics, Association & Audio Controls
+    (() => {
+      const PAGE_TITLES = {
+        system: 'ASCEND',
+        quests: 'QUESTS & GATES',
+        analytics: 'ANALYTICS',
+        association: 'ASSOCIATION'
+      };
+
+      const sideNav = document.getElementById('side-nav');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const navLinks = Array.from(document.querySelectorAll('[data-nav]'));
+      const pages = Array.from(document.querySelectorAll('[data-page]'));
+      const hudTitle = document.getElementById('hud-page-title');
+
+      const closeDrawer = () => {
+        sideNav?.classList.remove('is-open');
+        backdrop?.classList.remove('is-visible');
+        mobileBtn?.setAttribute('aria-expanded', 'false');
+      };
+
+      const openDrawer = () => {
+        sideNav?.classList.add('is-open');
+        backdrop?.classList.add('is-visible');
+        mobileBtn?.setAttribute('aria-expanded', 'true');
+      };
+
+      const switchPage = (pageId) => {
+        if (!PAGE_TITLES[pageId]) return;
+        pages.forEach((sec) => {
+          sec.hidden = sec.dataset.page !== pageId;
+        });
+        navLinks.forEach((btn) => {
+          if (btn.dataset.nav === pageId) {
+            btn.setAttribute('aria-current', 'page');
+          } else {
+            btn.removeAttribute('aria-current');
+          }
+        });
+        if (hudTitle) hudTitle.textContent = PAGE_TITLES[pageId];
+        if (pageId === 'association' && typeof window.renderAscendLeaderboard === 'function') {
+          window.renderAscendLeaderboard();
+        }
+        closeDrawer();
+      };
+
+      navLinks.forEach((btn) => {
+        btn.addEventListener('click', () => switchPage(btn.dataset.nav));
+      });
+
+      mobileBtn?.addEventListener('click', () => {
+        if (sideNav?.classList.contains('is-open')) closeDrawer();
+        else openDrawer();
+      });
+      backdrop?.addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sideNav?.classList.contains('is-open')) closeDrawer();
+      });
+
+      // Sound & Reminder Settings
+      const SOUND_KEY = 'ascend_sound_enabled';
+      const soundToggle = document.getElementById('sound-effects-toggle');
+      const soundMuteBtn = document.getElementById('sound-mute-btn');
+      const reminderToggle = document.getElementById('daily-reminder-toggle');
+
+      const setSoundState = (enabled) => {
+        window.__ascendSoundEnabled = enabled;
+        try { localStorage.setItem(SOUND_KEY, String(enabled)); } catch {}
+        if (soundToggle) soundToggle.checked = enabled;
+        if (soundMuteBtn) {
+          soundMuteBtn.style.opacity = enabled ? '1' : '0.45';
+          soundMuteBtn.title = enabled ? 'Mute Sound Effects' : 'Enable Sound Effects';
+        }
+      };
+
+      const initialSound = (() => {
+        try { return localStorage.getItem(SOUND_KEY) !== 'false'; } catch { return true; }
+      })();
+      setSoundState(initialSound);
+
+      soundToggle?.addEventListener('change', () => setSoundState(soundToggle.checked));
+      soundMuteBtn?.addEventListener('click', () => setSoundState(!window.__ascendSoundEnabled));
+
+      reminderToggle?.addEventListener('change', () => {
+        if (reminderToggle.checked) {
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+          showToast('[ SYSTEM ] Daily Quest reminder armed for 2 hours before midnight reset.');
+        } else {
+          showToast('[ SYSTEM ] Daily Quest reminder disabled.');
+        }
+      });
+
+      // 1. Progress History (Loaded from Supabase daily_progress)
+      let progressHistory = [];
+
+      // 4. Analytics: Real Radar Chart, Lifetime Metrics, PRs & Heatmap
+      const computeArchetype = (s) => {
+        const entries = [
+          ['STR', s.str || 0, 'VANGUARD'],
+          ['AGI', s.agi || 0, 'SHADOW STRIKER'],
+          ['VIT', s.vit || 0, 'IRON TANK'],
+          ['INT', s.int_stat || 0, 'ARCANE TACTICIAN'],
+          ['PER', s.per || 0, 'PHANTOM SCOUT']
+        ];
+        const max = Math.max(...entries.map((e) => e[1]));
+        const min = Math.min(...entries.map((e) => e[1]));
+        if (max - min <= 2) return 'BALANCED AWAKENED';
+        return entries.find((e) => e[1] === max)?.[2] || 'AWAKENED';
+      };
+
+      window.renderAscendRadar = () => {
+        const svg = document.getElementById('stat-radar-svg');
+        if (!svg) return;
+        const s = stats || { str: 10, agi: 10, vit: 10, int_stat: 10, per: 10 };
+        const archetype = computeArchetype(s);
+        const archEl = document.getElementById('radar-archetype');
+        const classSubEl = document.getElementById('pr-class-sub');
+        if (archEl) archEl.textContent = archetype;
+        if (classSubEl) classSubEl.textContent = `Class: ${archetype}`;
+
+        const axes = [
+          { label: 'STR', val: s.str || 0 },
+          { label: 'AGI', val: s.agi || 0 },
+          { label: 'VIT', val: s.vit || 0 },
+          { label: 'INT', val: s.int_stat || 0 },
+          { label: 'PER', val: s.per || 0 }
+        ];
+        const maxVal = Math.max(20, ...axes.map((a) => a.val));
+        const cx = 130;
+        const cy = 122;
+        const r = 82;
+        const toPt = (idx, scale) => {
+          const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / axes.length;
+          return [cx + Math.cos(angle) * r * scale, cy + Math.sin(angle) * r * scale];
+        };
+
+        const rings = [0.25, 0.5, 0.75, 1].map((sc) => {
+          const pts = axes.map((_, i) => toPt(i, sc).join(',')).join(' ');
+          return `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+        }).join('');
+
+        const spokes = axes.map((_, i) => {
+          const [x, y] = toPt(i, 1);
+          return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+        }).join('');
+
+        const dataPts = axes.map((a, i) => toPt(i, Math.min(1, a.val / maxVal)).join(',')).join(' ');
+        const labels = axes.map((a, i) => {
+          const [x, y] = toPt(i, 1.24);
+          return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="rgba(255,255,255,0.85)" font-family="Orbitron, sans-serif" font-size="10" letter-spacing="1.2">${a.label} ${a.val}</text>`;
+        }).join('');
+
+        svg.innerHTML = `
+          ${rings}
+          ${spokes}
+          <polygon points="${dataPts}" fill="rgba(0, 229, 255, 0.18)" stroke="#ffffff" stroke-width="1.6" style="filter: drop-shadow(0 0 8px rgba(0,229,255,0.45));"/>
+          ${labels}
+        `;
+      };
+
+      const getBestStreakKey = () => `ascend_best_streak_${currentUser?.id || 'anon'}`;
+
+      window.refreshAscendAnalytics = () => {
+        const merged = progressHistory.filter((r) => r.quest_date !== daily?.quest_date);
+        if (daily) merged.push(daily);
+
+        let totalPushups = 0;
+        let totalRun = 0;
+        let bestPush = 0;
+        let bestSitups = 0;
+        let bestRun = 0;
+        let bestSquats = 0;
+        let clearedDays = 0;
+        const byDate = {};
+
+        merged.forEach((r) => {
+          const p = Number(r.pushups) || 0;
+          const s = Number(r.situps) || 0;
+          const sq = Number(r.squats) || 0;
+          const rk = Number(r.run_km) || 0;
+          totalPushups += p;
+          totalRun += rk;
+          if (p > bestPush) bestPush = p;
+          if (s > bestSitups) bestSitups = s;
+          if (rk > bestRun) bestRun = rk;
+          if (sq > bestSquats) bestSquats = sq;
+          if (r.completed) clearedDays += 1;
+          byDate[r.quest_date] = r;
+        });
+
+        let bestStreak = stats?.streak || 0;
+        try {
+          const storedBest = Number(localStorage.getItem(getBestStreakKey())) || 0;
+          bestStreak = Math.max(bestStreak, storedBest);
+          localStorage.setItem(getBestStreakKey(), String(bestStreak));
+        } catch {}
+
+        const setEl = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+        setEl('pr-total-pushups', totalPushups.toLocaleString());
+        setEl('pr-today-target', `Today: ${daily?.pushups || 0} reps`);
+        setEl('pr-total-run', `${Number(totalRun.toFixed(1))} km`);
+        setEl('pr-best-run-sub', `Best single: ${Number(bestRun.toFixed(1))} km`);
+        setEl('pr-longest-streak', `${bestStreak} ${bestStreak === 1 ? 'Day' : 'Days'}`);
+        setEl('pr-current-streak-sub', `Current: ${stats?.streak || 0} ${(stats?.streak || 0) === 1 ? 'Day' : 'Days'}`);
+        setEl('pr-dungeons', String(clearedDays));
+        setEl('pr-best-pushups', `${bestPush} reps`);
+        setEl('pr-best-situps', `${bestSitups} reps`);
+        setEl('pr-best-squats', `${bestSquats} reps`);
+        setEl('pr-best-run', `${Number(bestRun.toFixed(1))} km`);
+
+        // Render real 84-day heatmap
+        const heatmapEl = document.getElementById('training-heatmap');
+        if (heatmapEl) {
+          heatmapEl.innerHTML = '';
+          const now = new Date();
+          for (let i = 83; i >= 0; i--) {
+            const d = new Date(now);
+            d.setDate(d.getDate() - i);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const rec = byDate[key];
+            let lvl = 0;
+            if (rec) {
+              if (rec.completed) {
+                lvl = 3;
+              } else {
+                const tasksDone = [
+                  (Number(rec.pushups) || 0) >= 10,
+                  (Number(rec.situps) || 0) >= 10,
+                  (Number(rec.squats) || 0) >= 10,
+                  (Number(rec.run_km) || 0) >= 1
+                ].filter(Boolean).length;
+                lvl = tasksDone >= 3 ? 2 : tasksDone >= 1 ? 1 : 0;
+              }
+            }
+            const cell = document.createElement('div');
+            cell.className = 'heatmap-cell';
+            cell.dataset.level = String(lvl);
+            cell.title = rec
+              ? `${key}: ${rec.completed ? 'Daily Quest Cleared' : `${rec.pushups || 0} push-ups, ${rec.run_km || 0} km`}`
+              : `${key}: No activity`;
+            heatmapEl.appendChild(cell);
+          }
+        }
+      };
+
+      // 5. Global Leaderboard (Real Supabase query, 10 hunters per page)
+      const LB_PAGE_SIZE = 10;
+      let lbCurrentPage = 0;
+      let lbTotalCount = 0;
+
+      window.renderAscendLeaderboard = async (page = lbCurrentPage) => {
+        const lbEl = document.getElementById('association-leaderboard');
+        const kicker = document.getElementById('lb-status-kicker');
+        const pagEl = document.getElementById('lb-pagination');
+        const prevBtn = document.getElementById('lb-prev-btn');
+        const nextBtn = document.getElementById('lb-next-btn');
+        const pageLabel = document.getElementById('lb-page-label');
+        const refreshBtn = document.getElementById('lb-refresh-btn');
+        if (!lbEl) return;
+
+        const hasZeroExp = (stats?.level || 1) <= 1 && (stats?.exp || 0) <= 0;
+        if (hasZeroExp) {
+          if (kicker) kicker.textContent = 'LOCKED';
+          if (refreshBtn) refreshBtn.disabled = true;
+          if (pagEl) pagEl.hidden = true;
+          lbEl.innerHTML = `
+            <div class="lb-state-center" style="padding:2rem 1rem;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0.6rem;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span class="card-kicker" style="color:rgba(255,255,255,0.88);letter-spacing:0.14em;">[ LEADERBOARD LOCKED ]</span>
+              <p class="page-sub" style="margin:0;max-width:340px;">Earn EXP by completing Daily Quests to unlock the Global Leaderboard.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (refreshBtn) refreshBtn.disabled = false;
+        lbCurrentPage = Math.max(0, page);
+        const from = lbCurrentPage * LB_PAGE_SIZE;
+        const to = from + LB_PAGE_SIZE - 1;
+
+        lbEl.innerHTML = '<div class="lb-state-center"><span class="mini-ring" role="status" aria-label="Loading global rankings"></span></div>';
+
+        const { data: topStats, count, error: lbErr } = await supabaseClient
+          .from('player_stats')
+          .select('user_id, level, exp, rank, streak', { count: 'exact' })
+          .or('level.gt.1,exp.gt.0')
+          .order('level', { ascending: false })
+          .order('exp', { ascending: false })
+          .range(from, to);
+
+        if (lbErr) {
+          lbEl.innerHTML = `<p class="page-sub" style="padding:0.75rem 0;">Unable to load global leaderboard: ${lbErr.message}</p>`;
+          if (pagEl) pagEl.hidden = true;
+          return;
+        }
+
+        const rows = Array.isArray(topStats) ? topStats : [];
+        lbTotalCount = typeof count === 'number' ? count : rows.length;
+        const totalPages = Math.max(1, Math.ceil(lbTotalCount / LB_PAGE_SIZE));
+
+        if (!rows.length) {
+          lbEl.innerHTML = '<p class="page-sub" style="padding:0.75rem 0;">No hunters ranked yet.</p>';
+          if (pagEl) pagEl.hidden = true;
+          return;
+        }
+
+        const userIds = rows.map((r) => r.user_id).filter(Boolean);
+        let nameMap = {};
+        if (userIds.length) {
+          const { data: profs } = await supabaseClient
+            .from('profiles')
+            .select('id, username')
+            .in('id', userIds);
+          if (Array.isArray(profs)) {
+            profs.forEach((p) => {
+              if (p.id && p.username) nameMap[p.id] = p.username.toUpperCase();
+            });
+          }
+        }
+
+        if (kicker) kicker.textContent = `${from + 1}–${from + rows.length} OF ${lbTotalCount}`;
+
+        lbEl.innerHTML = rows.map((r, i) => {
+          const isSelf = currentUser && r.user_id === currentUser.id;
+          const displayName = isSelf
+            ? (currentUsername || nameMap[r.user_id] || 'YOU')
+            : (nameMap[r.user_id] || `HUNTER_${String(r.user_id).slice(0, 6).toUpperCase()}`);
+          const lv = r.level || 1;
+          const totalExp = ((lv * (lv - 1)) / 2) * 100 + (r.exp || 0);
+          return `
+            <div class="leaderboard-row${isSelf ? ' is-self' : ''}">
+              <span class="lb-pos">#${from + i + 1}</span>
+              <span>${displayName} <span class="stat-tag" style="margin-inline-start:0.35rem;">${r.rank || 'E-RANK'}</span></span>
+              <span class="card-kicker">LV. ${lv} &middot; ${r.streak || 0}D</span>
+              <span class="lb-exp">${totalExp.toLocaleString()} EXP</span>
+            </div>
+          `;
+        }).join('');
+
+        if (pagEl) {
+          pagEl.hidden = lbTotalCount <= LB_PAGE_SIZE;
+          pagEl.style.display = lbTotalCount <= LB_PAGE_SIZE ? 'none' : 'flex';
+          if (pageLabel) pageLabel.textContent = `PAGE ${lbCurrentPage + 1} / ${totalPages}`;
+          if (prevBtn) prevBtn.disabled = lbCurrentPage <= 0;
+          if (nextBtn) nextBtn.disabled = lbCurrentPage >= totalPages - 1;
+        }
+      };
+
+      document.getElementById('lb-prev-btn')?.addEventListener('click', () => {
+        if (lbCurrentPage > 0) window.renderAscendLeaderboard(lbCurrentPage - 1);
+      });
+
+      document.getElementById('lb-next-btn')?.addEventListener('click', () => {
+        const totalPages = Math.max(1, Math.ceil(lbTotalCount / LB_PAGE_SIZE));
+        if (lbCurrentPage < totalPages - 1) window.renderAscendLeaderboard(lbCurrentPage + 1);
+      });
+
+      document.getElementById('lb-refresh-btn')?.addEventListener('click', () => {
+        window.renderAscendLeaderboard(lbCurrentPage);
+      });
+
+      const heatmapDialog = document.getElementById('heatmap-dialog');
+      document.getElementById('open-heatmap-btn')?.addEventListener('click', () => {
+        closeDrawer();
+        if (typeof window.refreshAscendAnalytics === 'function') window.refreshAscendAnalytics();
+        if (heatmapDialog && !heatmapDialog.open) heatmapDialog.showModal();
+      });
+      if (heatmapDialog && !('closedBy' in HTMLDialogElement.prototype)) {
+        heatmapDialog.addEventListener('click', (event) => {
+          if (event.target !== heatmapDialog) return;
+          const rect = heatmapDialog.getBoundingClientRect();
+          const inside = (
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width
+          );
+          if (!inside) heatmapDialog.close();
+        });
+      }
+
+      // Master loader called after Supabase session + stats + daily are ready
+      window.loadAscendAppData = async () => {
+        const histPromise = currentUser
+          ? supabaseClient
+              .from('daily_progress')
+              .select('*')
+              .eq('user_id', currentUser.id)
+              .order('quest_date', { ascending: false })
+              .limit(120)
+          : Promise.resolve({ data: [] });
+
+        const [histRes] = await Promise.all([
+          histPromise,
+          window.renderAscendLeaderboard()
+        ]);
+        progressHistory = Array.isArray(histRes?.data) ? histRes.data : [];
+        window.renderAscendRadar();
+        window.refreshAscendAnalytics();
+      };
     })();
   </script>
 </body>

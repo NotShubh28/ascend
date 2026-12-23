@@ -6,6 +6,8 @@
   <title>Ascend — Log in</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://ysnaygdvebqlzyysupyo.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cinzel+Decorative:wght@400;700;900&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -26,6 +28,15 @@
       color: #f8fafc;
       font-family: var(--font-cinzel);
       -webkit-font-smoothing: antialiased;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
     }
 
     body {
@@ -105,6 +116,7 @@
     .specular-button:not(:disabled),
     .register-btn {
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     html.custom-cursor-enabled,
@@ -503,10 +515,23 @@
       font-size: 0.75rem;
       letter-spacing: 0.05em;
       color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .form-status.is-error {
       color: #fca5a5;
+    }
+
+    .mini-ring {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #ffffff;
+      animation: loader-spin 0.75s linear infinite;
+      display: inline-block;
     }
 
     .register-btn {
@@ -733,11 +758,23 @@
         bgVideo.addEventListener('canplay', markBgReady, { once: true });
       }
       bgVideo.play().catch(() => {});
+
+      const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const syncBgPlayback = () => {
+        if (document.hidden || !document.hasFocus()) {
+          bgVideo.pause();
+        } else if (!prefersReducedMotion()) {
+          bgVideo.play().catch(() => {});
+        }
+      };
+      document.addEventListener('visibilitychange', syncBgPlayback);
+      window.addEventListener('blur', () => bgVideo.pause());
+      window.addEventListener('focus', syncBgPlayback);
     } else {
       markBgReady();
     }
 
-    const waitForVideo = (videoEl, timeoutMs = 2000) => new Promise(resolve => {
+    const waitForVideo = (videoEl, timeoutMs = 150) => new Promise(resolve => {
       if (!videoEl || videoEl.readyState >= 2) {
         markBgReady();
         resolve();
@@ -827,7 +864,8 @@
       const email = toAuthEmail(rawUsername);
 
       submitBtn.disabled = true;
-      setStatus(isRegisterMode ? 'Creating account...' : 'Signing in...');
+      formStatus.classList.remove('is-error');
+      formStatus.innerHTML = '<span class="mini-ring" aria-label="Loading"></span>';
 
       try {
         if (isRegisterMode) {
