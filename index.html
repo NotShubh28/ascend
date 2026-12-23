@@ -724,6 +724,9 @@
         bgVideo.addEventListener('loadeddata', markBgReady, { once: true });
         bgVideo.addEventListener('canplay', markBgReady, { once: true });
       }
+      bgVideo.play().catch(() => {});
+    } else {
+      markBgReady();
     }
 
     const waitForVideo = (videoEl, timeoutMs = 2000) => new Promise(resolve => {
@@ -740,6 +743,7 @@
         videoEl.removeEventListener('loadeddata', done);
         videoEl.removeEventListener('canplay', done);
         videoEl.removeEventListener('error', done);
+        markBgReady();
         resolve();
       };
       const timer = setTimeout(done, timeoutMs);
