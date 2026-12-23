@@ -589,7 +589,7 @@
                 name="realName"
                 placeholder="Enter your real name"
                 autocomplete="name"
-                autocapitalize="words"
+                autocapitalize="characters"
                 minlength="2"
                 maxlength="48"
                 enterkeyhint="next"
@@ -608,7 +608,7 @@
                 placeholder="Enter your username"
                 autocomplete="username"
                 autocorrect="off"
-                autocapitalize="none"
+                autocapitalize="characters"
                 spellcheck="false"
                 minlength="3"
                 maxlength="32"
@@ -630,6 +630,7 @@
                 name="password"
                 placeholder="••••••••"
                 autocomplete="current-password"
+                autocapitalize="characters"
                 minlength="6"
                 enterkeyhint="done"
                 required
@@ -786,25 +787,34 @@
       usernameInput.focus();
     });
 
-    usernameInput.addEventListener('input', () => {
-      const upper = usernameInput.value.toUpperCase();
-      if (usernameInput.value !== upper) {
-        const start = usernameInput.selectionStart;
-        const end = usernameInput.selectionEnd;
-        usernameInput.value = upper;
-        if (start !== null && end !== null) {
-          usernameInput.setSelectionRange(start, end);
+    const enforceUppercase = (input) => {
+      if (!input) return;
+      input.addEventListener('input', () => {
+        const upper = input.value.toUpperCase();
+        if (input.value !== upper) {
+          const start = input.selectionStart;
+          const end = input.selectionEnd;
+          input.value = upper;
+          if (start !== null && end !== null) {
+            try {
+              input.setSelectionRange(start, end);
+            } catch {
+              // Ignore selection errors on unsupported input states
+            }
+          }
         }
-      }
-    });
+      });
+    };
+
+    [realNameInput, usernameInput, passwordInput].forEach(enforceUppercase);
 
     loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!loginForm.reportValidity()) return;
 
-      const rawRealName = realNameInput.value.trim();
+      const rawRealName = realNameInput.value.trim().toUpperCase();
       const rawUsername = usernameInput.value.trim().toUpperCase();
-      const password = passwordInput.value;
+      const password = passwordInput.value.toUpperCase();
       const email = toAuthEmail(rawUsername);
 
       submitBtn.disabled = true;
