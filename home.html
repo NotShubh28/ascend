@@ -1229,6 +1229,56 @@
       text-shadow: 0 0 10px rgba(239, 68, 68, 0.6), 0 0 20px rgba(239, 68, 68, 0.25);
     }
 
+    .dq-share-wrap {
+      display: flex;
+      justify-content: center;
+      margin-block-start: 1.05rem;
+    }
+
+    .dq-share-wrap[hidden] {
+      display: none;
+    }
+
+    .dq-share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.94);
+      font-family: var(--font-quest);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dq-share-btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 229, 255, 0.12);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.28);
+      color: #ffffff;
+    }
+
+    .dq-share-btn:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 2px;
+    }
+
+    .dq-share-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .dq-share-btn.is-copied {
+      border-color: rgba(52, 211, 153, 0.85);
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+    }
+
     .dq-restore-btn {
       display: none;
       padding: 0.65rem 1.25rem;
@@ -3752,9 +3802,22 @@
 
           <div class="quest-list" id="daily-quest-list"></div>
 
+          <div class="dq-share-wrap" id="dq-share-wrap" hidden>
+            <button class="dq-share-btn" type="button" id="dq-share-btn" title="Copy share message & quest card image">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+              <span id="dq-share-label">Share</span>
+            </button>
+          </div>
+
           <p class="dq-warning">
-            <span class="dq-warning-label">WARNING:</span> Failure to complete the daily<br>
-            quest will result in an appreciate penalty
+            <span class="dq-warning-label">WARNING:</span> Failure to complete at least 1<br>
+            quest task will result in a -200 EXP penalty
           </p>
         </section>
 
@@ -5480,19 +5543,80 @@
       stats.quest_start_date
     );
 
-    const getDailyTaskTargets = () => {
+    let dailyHistoryRows = [];
+
+    const formatUtcDateStr = (ms) => {
+      const d = new Date(ms);
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+    };
+
+    const computeDailyTargetSchedule = (historyRows = dailyHistoryRows) => {
+      const defaultTargets = { pushups: 100, situps: 100, squats: 100, run_km: 5 };
       if (!isHunterCalibrated()) {
-        return { pushups: 100, situps: 100, squats: 100, run_km: 5 };
+        return {
+          todayTargets: defaultTargets,
+          yesterdayTargets: defaultTargets,
+          didAnyTaskYesterday: false,
+          lastAnyTaskDate: null
+        };
       }
-      const diffMs = parseLocalDateUtcMs(todayStr()) - parseLocalDateUtcMs(stats.quest_start_date);
-      const elapsed = Math.max(0, Math.floor(diffMs / 86400000));
+
+      const historyByDate = new Map();
+      for (const row of (Array.isArray(historyRows) ? historyRows : [])) {
+        if (row?.quest_date) historyByDate.set(row.quest_date, row);
+      }
+
+      const today = todayStr();
+      const yesterday = yesterdayStr();
+      const startMs = parseLocalDateUtcMs(stats.quest_start_date);
+      const todayMs = parseLocalDateUtcMs(today);
+
+      const cur = {
+        pushups: Math.max(1, Math.round(Number(stats.base_pushups))),
+        situps: Math.max(1, Math.round(Number(stats.base_situps))),
+        squats: Math.max(1, Math.round(Number(stats.base_squats))),
+        run_km: Math.max(0.1, Number(Number(stats.base_run_km).toFixed(1)))
+      };
+
+      let yesterdayTargets = { ...cur };
+      let didAnyTaskYesterday = false;
+      let lastAnyTaskDate = null;
+
+      // Walk each past day from quest_start_date up to yesterday.
+      // Only increment a specific quest if it was actually completed on that day.
+      for (let ms = startMs; ms < todayMs; ms += 86400000) {
+        const dStr = formatUtcDateStr(ms);
+        if (dStr === yesterday) yesterdayTargets = { ...cur };
+
+        const row = historyByDate.get(dStr);
+        if (!row) continue;
+
+        const donePushups = (Number(row.pushups) || 0) >= cur.pushups;
+        const doneSitups = (Number(row.situps) || 0) >= cur.situps;
+        const doneSquats = (Number(row.squats) || 0) >= cur.squats;
+        const doneRun = (Number(row.run_km) || 0) >= cur.run_km;
+        const doneAny = Boolean(row.completed) || donePushups || doneSitups || doneSquats || doneRun;
+
+        if (doneAny) {
+          lastAnyTaskDate = dStr;
+          if (dStr === yesterday) didAnyTaskYesterday = true;
+        }
+
+        if (donePushups) cur.pushups += 1;
+        if (doneSitups) cur.situps += 1;
+        if (doneSquats) cur.squats += 1;
+        if (doneRun) cur.run_km = Number((cur.run_km + 0.1).toFixed(1));
+      }
+
       return {
-        pushups: Math.max(1, Math.round(Number(stats.base_pushups)) + elapsed),
-        situps: Math.max(1, Math.round(Number(stats.base_situps)) + elapsed),
-        squats: Math.max(1, Math.round(Number(stats.base_squats)) + elapsed),
-        run_km: Math.max(1, Number((Number(stats.base_run_km) + elapsed).toFixed(1)))
+        todayTargets: cur,
+        yesterdayTargets,
+        didAnyTaskYesterday,
+        lastAnyTaskDate
       };
     };
+
+    const getDailyTaskTargets = () => computeDailyTargetSchedule().todayTargets;
 
     const getDailyTasks = () => {
       const targets = getDailyTaskTargets();
@@ -5706,7 +5830,259 @@
         item.querySelector('[data-action="toggle"]').addEventListener('click', () => incrementDaily(task, done ? 0 : task.target));
         container.appendChild(item);
       }
+
+      const shareWrap = document.getElementById('dq-share-wrap');
+      if (shareWrap) shareWrap.hidden = !allDone;
     };
+
+    const loadPosterImage = () => new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = 'assets/bg-poster.jpg';
+    });
+
+    const generateQuestShareCardBlob = async () => {
+      const width = 1080;
+      const height = 660;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      // Dark base background
+      ctx.fillStyle = '#070a10';
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle poster backdrop if available
+      const poster = await loadPosterImage();
+      if (poster) {
+        const scale = Math.max(width / poster.width, height / poster.height);
+        const dw = poster.width * scale;
+        const dh = poster.height * scale;
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        ctx.drawImage(poster, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      // Vignette / gradient sheen
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, 'rgba(8, 13, 24, 0.88)');
+      grad.addColorStop(0.5, 'rgba(10, 16, 30, 0.72)');
+      grad.addColorStop(1, 'rgba(0, 32, 48, 0.88)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Outer subtle border & glowing accent rim
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, width - 48, height - 48);
+
+      const topGlow = ctx.createLinearGradient(24, 0, width - 24, 0);
+      topGlow.addColorStop(0, 'rgba(0, 229, 255, 0)');
+      topGlow.addColorStop(0.25, 'rgba(255, 255, 255, 0.85)');
+      topGlow.addColorStop(0.5, 'rgba(0, 229, 255, 0.95)');
+      topGlow.addColorStop(0.75, 'rgba(255, 255, 255, 0.85)');
+      topGlow.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.strokeStyle = topGlow;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(24, 24);
+      ctx.lineTo(width - 24, 24);
+      ctx.stroke();
+
+      // Header: ASCEND badge + Rank badge
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.font = '700 28px "Cinzel", Georgia, serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ASCEND', 64, 78);
+
+      const rankText = String(stats?.rank || 'E-RANK').toUpperCase();
+      ctx.font = '600 20px "JetBrains Mono", "Segoe UI", sans-serif';
+      const rankW = ctx.measureText(rankText).width + 36;
+      const rankX = width - 64 - rankW;
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+      ctx.fillRect(rankX, 56, rankW, 44);
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(rankX, 56, rankW, 44);
+      ctx.fillStyle = '#7ef3ff';
+      ctx.textAlign = 'center';
+      ctx.fillText(rankText, rankX + rankW / 2, 79);
+      ctx.textAlign = 'left';
+
+      // Identity section
+      const displayName = (currentRealName || currentUsername || 'HUNTER').toUpperCase();
+      const handle = `@${(currentUsername || 'hunter').toLowerCase()}`;
+      const level = stats?.level || 1;
+      const streak = stats?.streak || 0;
+      const title = computeTitle(level, streak);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 54px "Cinzel", Georgia, serif';
+      ctx.fillText(displayName, 64, 165);
+
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      ctx.font = '500 22px "Segoe UI", sans-serif';
+      ctx.fillText(`${title}  ·  LV. ${level}  ·  ${handle}`, 64, 212);
+
+      // Streak pill (top right below rank)
+      const streakLabel = `${streak} ${streak === 1 ? 'DAY' : 'DAYS'} STREAK`;
+      ctx.font = '700 22px "Segoe UI", sans-serif';
+      const stW = Math.max(200, ctx.measureText(streakLabel).width + 48);
+      const stX = width - 64 - stW;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(stX, 148, stW, 64);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(stX, 148, stW, 64);
+      ctx.fillStyle = '#7ef3ff';
+      ctx.textAlign = 'center';
+      ctx.fillText(streakLabel, stX + stW / 2, 181);
+      ctx.textAlign = 'left';
+
+      // Divider
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(64, 256);
+      ctx.lineTo(width - 64, 256);
+      ctx.stroke();
+
+      // Daily Quest section header
+      ctx.fillStyle = '#7ef3ff';
+      ctx.font = '600 18px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillText(`[ DAILY QUEST CLEARED  ·  ${todayStr()} ]`, 64, 298);
+
+      // 4 Task stat boxes
+      const tasks = getDailyTasks();
+      const gap = 22;
+      const boxW = (width - 128 - gap * 3) / 4;
+      const boxY = 332;
+      const boxH = 178;
+
+      tasks.forEach((task, idx) => {
+        const x = 64 + idx * (boxW + gap);
+        const val = formatTaskVal(Math.min(task.target, Number(daily?.[task.key]) || 0));
+        const target = formatTaskVal(task.target);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.fillRect(x, boxY, boxW, boxH);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, boxY, boxW, boxH);
+
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+        ctx.font = '600 18px "Segoe UI", sans-serif';
+        ctx.fillText(task.name.toUpperCase(), x + 22, boxY + 42);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 38px "JetBrains Mono", "Segoe UI", sans-serif';
+        ctx.fillText(`${val}${task.unit}`, x + 22, boxY + 104);
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '500 17px "JetBrains Mono", "Segoe UI", sans-serif';
+        ctx.fillText(`GOAL ${target}${task.unit}  ✓`, x + 22, boxY + 148);
+      });
+
+      // Footer
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(64, 558);
+      ctx.lineTo(width - 64, 558);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.font = '500 21px "Segoe UI", sans-serif';
+      ctx.fillText('join ascend now  https://ascendapp.pages.dev/', 64, 598);
+
+      const codeText = currentUser ? `CODE ${formatHunterCode(currentUser.id)}` : 'ASCEND CARD';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.font = '600 17px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(codeText, width - 64, 598);
+      ctx.textAlign = 'left';
+
+      return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    };
+
+    const downloadBlob = (blob, filename) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
+    const dqShareBtn = document.getElementById('dq-share-btn');
+    const dqShareLabel = document.getElementById('dq-share-label');
+
+    dqShareBtn?.addEventListener('click', async () => {
+      if (!daily || !stats) return;
+      dqShareBtn.disabled = true;
+      const tasks = getDailyTasks();
+      const summary = tasks.map((t) => `${t.name}: ${formatTaskVal(Math.min(t.target, Number(daily[t.key]) || 0))}${t.unit}`).join(' · ');
+      const streak = stats.streak || 0;
+      const shareText = `Daily Quest Cleared! ${streak} ${streak === 1 ? 'Day' : 'Days'} Streak\n${summary}\njoin ascend now https://ascendapp.pages.dev/`;
+
+      let copiedImage = false;
+      let copiedText = false;
+      let pngBlob = null;
+
+      try {
+        pngBlob = await generateQuestShareCardBlob();
+
+        if (pngBlob && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                'text/plain': new Blob([shareText], { type: 'text/plain' }),
+                'image/png': pngBlob
+              })
+            ]);
+            copiedImage = true;
+            copiedText = true;
+          } catch {
+            // Browser may disallow mixed MIME types in a single ClipboardItem; fall back below.
+          }
+        }
+
+        if (!copiedText && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareText);
+          copiedText = true;
+        }
+
+        if (pngBlob && !copiedImage) {
+          downloadBlob(pngBlob, `ascend-quest-${todayStr()}.png`);
+        }
+
+        if (dqShareLabel) dqShareLabel.textContent = 'Copied!';
+        dqShareBtn.classList.add('is-copied');
+
+        if (copiedImage && copiedText) {
+          showToast('[ SHARED ] Message & quest card image copied to clipboard!');
+        } else if (copiedText && pngBlob) {
+          showToast('[ SHARED ] Message copied! Card image saved to attach.');
+        } else {
+          showToast('[ SHARED ] Share message copied to clipboard.');
+        }
+      } catch (err) {
+        showToast(`[ ! ERROR ] ${err?.message || 'Unable to copy share card.'}`);
+      } finally {
+        dqShareBtn.disabled = false;
+        setTimeout(() => {
+          if (dqShareLabel) dqShareLabel.textContent = 'Share';
+          dqShareBtn.classList.remove('is-copied');
+        }, 2000);
+      }
+    });
 
     const dailyQuestCard = document.getElementById('daily-quest-card');
     const dqCloseBtn = document.getElementById('dq-close-btn');
@@ -5725,8 +6101,62 @@
 
     dqInfoBtn?.addEventListener('click', () => {
       const timerText = document.getElementById('quest-timer')?.textContent || 'Resets at 12:00 AM';
-      showToast(`[ QUEST INFO ] ${timerText} · Reward: +100 EXP & +3 Stat Points`);
+      showToast(`[ QUEST INFO ] ${timerText} · Reward: +25 EXP & +1 Stat Point per quest`);
     });
+
+    const TASK_REWARD_EXP = 25;
+    const TASK_REWARD_STAT_POINTS = 1;
+    const PENALTY_EXP_AMOUNT = 200;
+
+    const getTaskRewardStorageKey = () => (
+      currentUser ? `ascend_task_rewards_${currentUser.id}_${todayStr()}` : null
+    );
+
+    const readRewardedTasks = () => {
+      const key = getTaskRewardStorageKey();
+      if (!key) return {};
+      try {
+        return JSON.parse(localStorage.getItem(key) || '{}') || {};
+      } catch {
+        return {};
+      }
+    };
+
+    const markTaskRewarded = (taskKey) => {
+      const key = getTaskRewardStorageKey();
+      if (!key) return;
+      try {
+        const map = readRewardedTasks();
+        map[taskKey] = true;
+        localStorage.setItem(key, JSON.stringify(map));
+      } catch {
+        // Ignore storage quota / privacy mode errors
+      }
+    };
+
+    const deductExp = (currentLevel, currentExp, amount = PENALTY_EXP_AMOUNT) => {
+      let level = Math.max(1, Number(currentLevel) || 1);
+      let exp = Math.max(0, Number(currentExp) || 0);
+      let remaining = Math.max(0, Number(amount) || 0);
+
+      while (remaining > 0) {
+        if (exp >= remaining) {
+          exp -= remaining;
+          remaining = 0;
+        } else {
+          remaining -= exp;
+          exp = 0;
+          if (level > 1) {
+            level -= 1;
+            exp = level * 100;
+          } else {
+            // Reached Level 1, 0 EXP floor
+            break;
+          }
+        }
+      }
+      return { level, exp, deducted: Math.max(0, amount - remaining) };
+    };
 
     const grantExpAndSave = async (addedExp, extraPatch = {}) => {
       let level = stats.level;
@@ -5802,7 +6232,7 @@
     let isClaimingDaily = false;
 
     const completeDailyIfReady = async () => {
-      if (!daily || !stats || daily.completed || stats.penalty_active || isClaimingDaily) return;
+      if (!daily || !stats || daily.completed || isClaimingDaily) return;
       const allDone = getDailyTasks().every(task => (Number(daily[task.key]) || 0) >= task.target);
       if (!allDone) return;
 
@@ -5820,12 +6250,11 @@
           return;
         }
         daily = data;
-        await grantExpAndSave(100, {
-          stat_points: 3,
+        await grantExpAndSave(0, {
           streak: stats.streak + 1,
           last_completed_date: todayStr()
         });
-        showToast('[ ! QUEST CLEARED ] +100 EXP & +3 Stat Points.');
+        showToast(`[ ! QUEST CLEARED ] All daily quests done! Streak: ${stats.streak} ${stats.streak === 1 ? 'Day' : 'Days'}.`);
       } finally {
         isClaimingDaily = false;
       }
@@ -5835,9 +6264,11 @@
 
     const incrementDaily = async (task, nextVal) => {
       if (!daily || daily.completed) return;
-      const prevVal = daily[task.key];
+      const prevVal = Number(daily[task.key]) || 0;
+      const prevDone = prevVal >= task.target;
       const clamped = Math.min(task.target, Number(nextVal.toFixed(1)));
-      if (clamped === Number(prevVal)) return;
+      if (clamped === prevVal) return;
+      const nowDone = clamped >= task.target;
 
       const seq = (dailyTaskSeq[task.key] || 0) + 1;
       dailyTaskSeq[task.key] = seq;
@@ -5866,6 +6297,19 @@
       if (dailyTaskSeq[task.key] === seq && data) {
         daily = { ...daily, [task.key]: data[task.key], updated_at: data.updated_at };
       }
+
+      // Grant EXP & Stat Point immediately when each individual quest task is completed (once per day)
+      if (!prevDone && nowDone) {
+        const rewarded = readRewardedTasks();
+        if (!rewarded[task.key]) {
+          markTaskRewarded(task.key);
+          const ok = await grantExpAndSave(TASK_REWARD_EXP, { stat_points: TASK_REWARD_STAT_POINTS });
+          if (ok) {
+            showToast(`[ QUEST TASK ] ${task.name} done! +${TASK_REWARD_EXP} EXP & +${TASK_REWARD_STAT_POINTS} Stat Point.`);
+          }
+        }
+      }
+
       await completeDailyIfReady();
     };
 
@@ -5976,14 +6420,8 @@
     };
 
     const syncPenaltyDialog = () => {
-      if (!penaltyDialog) return;
-      const shouldOpen = Boolean(hasPaid && hasCalibrated && stats?.penalty_active);
-      if (shouldOpen) {
-        renderPenaltyTasks();
-        if (!penaltyDialog.open) penaltyDialog.showModal();
-      } else if (penaltyDialog.open) {
-        penaltyDialog.close();
-      }
+      // Penalty now deducts 200 EXP (down to 0 EXP) instead of locking the app.
+      if (penaltyDialog?.open) penaltyDialog.close();
     };
 
     penaltyDialog?.addEventListener('cancel', (event) => {
@@ -6111,12 +6549,14 @@
       const today = todayStr();
       const yesterday = yesterdayStr();
 
-      // Parallelize initial profile, stats, and today's daily_progress queries
-      const [profileRes, statsRes, dailyRes] = await Promise.all([
+      // Parallelize initial profile, stats, today's daily_progress, and history queries
+      const [profileRes, statsRes, dailyRes, historyRes] = await Promise.all([
         supabaseClient.from('profiles').select('username').eq('id', currentUser.id).maybeSingle(),
         supabaseClient.from('player_stats').select('*').eq('user_id', currentUser.id).maybeSingle(),
-        supabaseClient.from('daily_progress').select('*').eq('user_id', currentUser.id).eq('quest_date', today).maybeSingle()
+        supabaseClient.from('daily_progress').select('*').eq('user_id', currentUser.id).eq('quest_date', today).maybeSingle(),
+        supabaseClient.from('daily_progress').select('quest_date, pushups, situps, squats, run_km, completed').eq('user_id', currentUser.id).lt('quest_date', today).order('quest_date', { ascending: true }).limit(365)
       ]);
+      dailyHistoryRows = Array.isArray(historyRes?.data) ? historyRes.data : [];
 
       const profile = profileRes.data;
       currentUsername =
@@ -6136,20 +6576,38 @@
       }
       stats = statsRow;
 
-      // Check missed day for Penalty Quest
+      // Check missed day for Penalty:
+      // Do NOT penalize if the user completed even 1 quest task yesterday!
+      // Instead of locking the app with 100 pushups/situps/squats, deduct 200 EXP (floor: LV. 1, 0 EXP).
+      const schedule = computeDailyTargetSchedule(dailyHistoryRows);
+      const effectiveLastActiveDate = (
+        schedule.lastAnyTaskDate && (!stats.last_completed_date || schedule.lastAnyTaskDate > stats.last_completed_date)
+          ? schedule.lastAnyTaskDate
+          : stats.last_completed_date
+      );
       const penaltyClearedRecently = Boolean(
         stats.penalty_cleared_date && stats.penalty_cleared_date >= yesterday
       );
-      if (
-        stats.last_completed_date &&
-        stats.last_completed_date < yesterday &&
-        !penaltyClearedRecently &&
-        !stats.penalty_active
-      ) {
+      let pendingPenaltyToast = null;
+      const missedYesterday = Boolean(
+        effectiveLastActiveDate &&
+        effectiveLastActiveDate < yesterday &&
+        !schedule.didAnyTaskYesterday &&
+        !penaltyClearedRecently
+      );
+      if (missedYesterday || stats.penalty_active) {
+        const result = deductExp(stats.level, stats.exp, PENALTY_EXP_AMOUNT);
+        const nextRank = computeRank(result.level);
+        const nextTitle = computeTitle(result.level, 0);
         const { data: updatedStats } = await supabaseClient
           .from('player_stats')
           .update({
-            penalty_active: true,
+            level: result.level,
+            exp: result.exp,
+            rank: nextRank,
+            title: nextTitle,
+            penalty_active: false,
+            penalty_cleared_date: today,
             penalty_pushups: 0,
             penalty_squats: 0,
             penalty_situps: 0,
@@ -6159,7 +6617,12 @@
           .eq('user_id', currentUser.id)
           .select()
           .single();
-        if (updatedStats) stats = updatedStats;
+        if (updatedStats) {
+          stats = updatedStats;
+          pendingPenaltyToast = result.deducted > 0
+            ? `[ ! PENALTY ] Missed yesterday's quest. -${result.deducted} EXP & streak reset.`
+            : `[ ! PENALTY ] Missed yesterday's quest. Already at 0 EXP; streak reset.`;
+        }
       }
 
       let dailyRow = dailyRes.data;
@@ -6187,6 +6650,7 @@
         waitForVideo(bgVideo)
       ]);
       document.body.classList.add('is-ready');
+      if (pendingPenaltyToast) showToast(pendingPenaltyToast);
       hasCalibrated = isHunterCalibrated();
       if (currentUser?.user_metadata?.ascend_paid === true) {
         hasPaid = true;
