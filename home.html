@@ -1229,10 +1229,32 @@
       text-shadow: 0 0 10px rgba(239, 68, 68, 0.6), 0 0 20px rgba(239, 68, 68, 0.25);
     }
 
+    @keyframes dqInfoPulse {
+      0%, 100% {
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.45), inset 0 0 6px rgba(0, 229, 255, 0.16);
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(0, 229, 255, 0.85), inset 0 0 10px rgba(0, 229, 255, 0.28);
+      }
+    }
+
+    .dq-info-box.is-highlighted,
+    .dq-restore-btn.is-highlighted {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 229, 255, 0.14);
+      animation: dqInfoPulse 1.8s ease-in-out infinite;
+    }
+
+    .dq-info-box.is-highlighted .dq-info-badge {
+      border-color: #7ef3ff;
+      color: #7ef3ff;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
+    }
+
     .dq-share-wrap {
       display: flex;
       justify-content: center;
-      margin-block-start: 1.05rem;
+      margin-block-start: 0.95rem;
     }
 
     .dq-share-wrap[hidden] {
@@ -3802,19 +3824,6 @@
 
           <div class="quest-list" id="daily-quest-list"></div>
 
-          <div class="dq-share-wrap" id="dq-share-wrap" hidden>
-            <button class="dq-share-btn" type="button" id="dq-share-btn" title="Copy share message & quest card image">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-              </svg>
-              <span id="dq-share-label">Share</span>
-            </button>
-          </div>
-
           <p class="dq-warning">
             <span class="dq-warning-label">WARNING:</span> Failure to complete at least 1<br>
             quest task will result in a -200 EXP penalty
@@ -4310,6 +4319,18 @@
       </div>
     </div>
     <p class="system-toast-body" id="system-toast-body"></p>
+    <div class="dq-share-wrap" id="dq-share-wrap" hidden>
+      <button class="dq-share-btn" type="button" id="dq-share-btn" title="Copy share message & quest card image">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+        </svg>
+        <span id="dq-share-label">Share</span>
+      </button>
+    </div>
   </div>
 
 
@@ -5695,12 +5716,13 @@
       document.getElementById('system-toast-backdrop')?.classList.remove('is-visible');
     };
 
-    const showToast = (msg) => {
+    const showToast = (msg, options = {}) => {
       const toast = document.getElementById('system-toast');
       const backdrop = document.getElementById('system-toast-backdrop');
       const titleEl = document.getElementById('system-toast-title');
       const badgeEl = document.getElementById('system-toast-badge');
       const bodyEl = document.getElementById('system-toast-body');
+      const shareWrap = document.getElementById('dq-share-wrap');
 
       const match = String(msg).match(/^\[([^\]]+)\]\s*(.*)$/);
       if (match) {
@@ -5714,6 +5736,8 @@
         badgeEl.textContent = 'i';
         bodyEl.textContent = msg;
       }
+
+      if (shareWrap) shareWrap.hidden = !options.showShare;
 
       backdrop?.classList.add('is-visible');
       toast?.classList.add('is-visible');
@@ -5831,8 +5855,8 @@
         container.appendChild(item);
       }
 
-      const shareWrap = document.getElementById('dq-share-wrap');
-      if (shareWrap) shareWrap.hidden = !allDone;
+      document.getElementById('dq-info-btn')?.classList.toggle('is-highlighted', allDone);
+      document.getElementById('dq-restore-btn')?.classList.toggle('is-highlighted', allDone);
     };
 
     const loadPosterImage = () => new Promise((resolve) => {
@@ -5843,168 +5867,331 @@
       img.src = 'assets/bg-poster.jpg';
     });
 
+    const drawRoundedRect = (ctx, x, y, w, h, r) => {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    };
+
     const generateQuestShareCardBlob = async () => {
       const width = 1080;
-      const height = 660;
+      const height = 1350;
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
 
-      // Dark base background
-      ctx.fillStyle = '#070a10';
+      // Outer collage canvas background
+      const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+      bgGrad.addColorStop(0, '#04060c');
+      bgGrad.addColorStop(0.5, '#070b14');
+      bgGrad.addColorStop(1, '#040811');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Subtle poster backdrop if available
-      const poster = await loadPosterImage();
-      if (poster) {
-        const scale = Math.max(width / poster.width, height / poster.height);
-        const dw = poster.width * scale;
-        const dh = poster.height * scale;
-        ctx.save();
-        ctx.globalAlpha = 0.28;
-        ctx.drawImage(poster, (width - dw) / 2, (height - dh) / 2, dw, dh);
-        ctx.restore();
-      }
-
-      // Vignette / gradient sheen
-      const grad = ctx.createLinearGradient(0, 0, width, height);
-      grad.addColorStop(0, 'rgba(8, 13, 24, 0.88)');
-      grad.addColorStop(0.5, 'rgba(10, 16, 30, 0.72)');
-      grad.addColorStop(1, 'rgba(0, 32, 48, 0.88)');
-      ctx.fillStyle = grad;
+      // Soft ambient corner glow
+      const glowTop = ctx.createRadialGradient(width * 0.2, height * 0.16, 40, width * 0.2, height * 0.16, 480);
+      glowTop.addColorStop(0, 'rgba(0, 229, 255, 0.12)');
+      glowTop.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = glowTop;
       ctx.fillRect(0, 0, width, height);
 
-      // Outer subtle border & glowing accent rim
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(24, 24, width - 48, height - 48);
+      const glowBot = ctx.createRadialGradient(width * 0.82, height * 0.78, 40, width * 0.82, height * 0.78, 480);
+      glowBot.addColorStop(0, 'rgba(110, 231, 183, 0.08)');
+      glowBot.addColorStop(1, 'rgba(110, 231, 183, 0)');
+      ctx.fillStyle = glowBot;
+      ctx.fillRect(0, 0, width, height);
 
-      const topGlow = ctx.createLinearGradient(24, 0, width - 24, 0);
-      topGlow.addColorStop(0, 'rgba(0, 229, 255, 0)');
-      topGlow.addColorStop(0.25, 'rgba(255, 255, 255, 0.85)');
-      topGlow.addColorStop(0.5, 'rgba(0, 229, 255, 0.95)');
-      topGlow.addColorStop(0.75, 'rgba(255, 255, 255, 0.85)');
-      topGlow.addColorStop(1, 'rgba(0, 229, 255, 0)');
-      ctx.strokeStyle = topGlow;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(24, 24);
-      ctx.lineTo(width - 24, 24);
-      ctx.stroke();
-
-      // Header: ASCEND badge + Rank badge
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-      ctx.font = '700 28px "Cinzel", Georgia, serif';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('ASCEND', 64, 78);
-
-      const rankText = String(stats?.rank || 'E-RANK').toUpperCase();
-      ctx.font = '600 20px "JetBrains Mono", "Segoe UI", sans-serif';
-      const rankW = ctx.measureText(rankText).width + 36;
-      const rankX = width - 64 - rankW;
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
-      ctx.fillRect(rankX, 56, rankW, 44);
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.72)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(rankX, 56, rankW, 44);
-      ctx.fillStyle = '#7ef3ff';
-      ctx.textAlign = 'center';
-      ctx.fillText(rankText, rankX + rankW / 2, 79);
-      ctx.textAlign = 'left';
-
-      // Identity section
+      const pad = 52;
+      const cardW = width - pad * 2;
       const displayName = (currentRealName || currentUsername || 'HUNTER').toUpperCase();
       const handle = `@${(currentUsername || 'hunter').toLowerCase()}`;
       const level = stats?.level || 1;
       const streak = stats?.streak || 0;
+      const rankText = String(stats?.rank || 'E-RANK').toUpperCase();
       const title = computeTitle(level, streak);
+      const codeText = currentUser ? `CODE ${formatHunterCode(currentUser.id)}` : 'CODE 000';
+      const poster = await loadPosterImage();
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 54px "Cinzel", Georgia, serif';
-      ctx.fillText(displayName, 64, 165);
+      // ============================================================
+      // PHOTO 1 (TOP): MAIN HUNTER CARD
+      // ============================================================
+      const c1X = pad;
+      const c1Y = 58;
+      const c1H = 568;
+      const c1R = 26;
 
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-      ctx.font = '500 22px "Segoe UI", sans-serif';
-      ctx.fillText(`${title}  ·  LV. ${level}  ·  ${handle}`, 64, 212);
+      ctx.save();
+      drawRoundedRect(ctx, c1X, c1Y, cardW, c1H, c1R);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 40;
+      ctx.shadowOffsetY = 18;
+      ctx.fillStyle = '#0b101b';
+      ctx.fill();
+      ctx.restore();
 
-      // Streak pill (top right below rank)
-      const streakLabel = `${streak} ${streak === 1 ? 'DAY' : 'DAYS'} STREAK`;
-      ctx.font = '700 22px "Segoe UI", sans-serif';
-      const stW = Math.max(200, ctx.measureText(streakLabel).width + 48);
-      const stX = width - 64 - stW;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.fillRect(stX, 148, stW, 64);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(stX, 148, stW, 64);
-      ctx.fillStyle = '#7ef3ff';
-      ctx.textAlign = 'center';
-      ctx.fillText(streakLabel, stX + stW / 2, 181);
-      ctx.textAlign = 'left';
+      ctx.save();
+      drawRoundedRect(ctx, c1X, c1Y, cardW, c1H, c1R);
+      ctx.clip();
 
-      // Divider
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 1;
+      if (poster) {
+        const scale = Math.max(cardW / poster.width, c1H / poster.height);
+        const dw = poster.width * scale;
+        const dh = poster.height * scale;
+        ctx.save();
+        ctx.globalAlpha = 0.48;
+        ctx.drawImage(poster, c1X + (cardW - dw) / 2, c1Y + (c1H - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      // Dark glass overlay + metallic diagonal sheen
+      const c1Overlay = ctx.createLinearGradient(c1X, c1Y, c1X + cardW, c1Y + c1H);
+      c1Overlay.addColorStop(0, 'rgba(9, 14, 26, 0.80)');
+      c1Overlay.addColorStop(0.5, 'rgba(11, 18, 32, 0.60)');
+      c1Overlay.addColorStop(1, 'rgba(0, 26, 40, 0.84)');
+      ctx.fillStyle = c1Overlay;
+      ctx.fillRect(c1X, c1Y, cardW, c1H);
+
+      const sheen = ctx.createLinearGradient(c1X, c1Y, c1X + cardW * 0.72, c1Y + c1H);
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+      sheen.addColorStop(0.32, 'rgba(255, 255, 255, 0.04)');
+      sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(c1X, c1Y, cardW, c1H);
+
+      // Subtle rim highlight line along top edge
+      const rimGrad = ctx.createLinearGradient(c1X, 0, c1X + cardW, 0);
+      rimGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      rimGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.82)');
+      rimGrad.addColorStop(0.52, 'rgba(0, 229, 255, 0.92)');
+      rimGrad.addColorStop(0.76, 'rgba(255, 255, 255, 0.72)');
+      rimGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(64, 256);
-      ctx.lineTo(width - 64, 256);
+      ctx.moveTo(c1X + c1R, c1Y + 1.5);
+      ctx.lineTo(c1X + cardW - c1R, c1Y + 1.5);
       ctx.stroke();
 
-      // Daily Quest section header
-      ctx.fillStyle = '#7ef3ff';
-      ctx.font = '600 18px "JetBrains Mono", "Segoe UI", sans-serif';
-      ctx.fillText(`[ DAILY QUEST CLEARED  ·  ${todayStr()} ]`, 64, 298);
+      // Header row: Ascend badge (left) + Rank pill (right)
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.font = '700 30px "Cinzel", Georgia, serif';
+      ctx.fillText('ASCEND', c1X + 54, c1Y + 66);
 
-      // 4 Task stat boxes
+      ctx.font = '600 16px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.fillText('HUNTER CARD', c1X + 200, c1Y + 67);
+
+      ctx.font = '700 22px "JetBrains Mono", "Segoe UI", sans-serif';
+      const rankW = ctx.measureText(rankText).width + 44;
+      const rankH = 48;
+      const rankX = c1X + cardW - 54 - rankW;
+      const rankY = c1Y + 42;
+      drawRoundedRect(ctx, rankX, rankY, rankW, rankH, 999);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.78)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#8ef5ff';
+      ctx.textAlign = 'center';
+      ctx.fillText(rankText, rankX + rankW / 2, rankY + rankH / 2 + 1);
+      ctx.textAlign = 'left';
+
+      // Center Identity
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 66px "Cinzel", Georgia, serif';
+      ctx.fillText(displayName, c1X + 54, c1Y + 266);
+
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+      ctx.font = '500 26px "Segoe UI", sans-serif';
+      ctx.fillText(`${title}  ·  LV. ${level}`, c1X + 56, c1Y + 332);
+
+      // Subtle horizontal divider above footer
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(c1X + 54, c1Y + 426);
+      ctx.lineTo(c1X + cardW - 54, c1Y + 426);
+      ctx.stroke();
+
+      // Footer row: Hunter Username + Code + NFC badge
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.56)';
+      ctx.font = '600 15px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillText('HUNTER USERNAME', c1X + 54, c1Y + 468);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 28px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillText(handle, c1X + 54, c1Y + 506);
+
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.52)';
+      ctx.font = '600 18px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(codeText, c1X + cardW - 128, c1Y + 492);
+      ctx.textAlign = 'left';
+
+      // Minimalist NFC / emblem tile
+      const tileX = c1X + cardW - 108;
+      const tileY = c1Y + 462;
+      drawRoundedRect(ctx, tileX, tileY, 54, 54, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(142, 245, 255, 0.9)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(tileX + 27, tileY + 29, 7 + i * 6, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#8ef5ff';
+      ctx.beginPath();
+      ctx.arc(tileX + 27, tileY + 34, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Card 1 crisp border
+      drawRoundedRect(ctx, c1X, c1Y, cardW, c1H, c1R);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // ============================================================
+      // PHOTO 2 (BOTTOM): TODAY'S DONE QUEST STATS
+      // ============================================================
+      const c2X = pad;
+      const c2Y = c1Y + c1H + 34;
+      const c2H = 588;
+      const c2R = 26;
+
+      ctx.save();
+      drawRoundedRect(ctx, c2X, c2Y, cardW, c2H, c2R);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 16;
+      ctx.fillStyle = 'rgba(10, 15, 26, 0.94)';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      drawRoundedRect(ctx, c2X, c2Y, cardW, c2H, c2R);
+      ctx.clip();
+
+      const c2Grad = ctx.createLinearGradient(c2X, c2Y, c2X + cardW, c2Y + c2H);
+      c2Grad.addColorStop(0, 'rgba(13, 20, 35, 0.96)');
+      c2Grad.addColorStop(1, 'rgba(7, 16, 26, 0.96)');
+      ctx.fillStyle = c2Grad;
+      ctx.fillRect(c2X, c2Y, cardW, c2H);
+
+      // Top rim highlight
+      const c2Rim = ctx.createLinearGradient(c2X, 0, c2X + cardW, 0);
+      c2Rim.addColorStop(0, 'rgba(0, 229, 255, 0)');
+      c2Rim.addColorStop(0.5, 'rgba(110, 231, 183, 0.85)');
+      c2Rim.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.strokeStyle = c2Rim;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(c2X + c2R, c2Y + 1.5);
+      ctx.lineTo(c2X + cardW - c2R, c2Y + 1.5);
+      ctx.stroke();
+
+      // Header row
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 34px "Cinzel", Georgia, serif';
+      ctx.fillText('DAILY QUEST CLEARED', c2X + 54, c2Y + 68);
+
+      ctx.fillStyle = 'rgba(142, 245, 255, 0.88)';
+      ctx.font = '600 18px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillText(`TRAINING ARC  ·  ${todayStr()}`, c2X + 54, c2Y + 108);
+
+      // Streak pill (right side of Photo 2 header)
+      const streakLabel = `${streak} ${streak === 1 ? 'DAY' : 'DAYS'} STREAK`;
+      ctx.font = '700 20px "JetBrains Mono", "Segoe UI", sans-serif';
+      const stW = Math.max(210, ctx.measureText(streakLabel).width + 44);
+      const stH = 54;
+      const stX = c2X + cardW - 54 - stW;
+      const stY = c2Y + 54;
+      drawRoundedRect(ctx, stX, stY, stW, stH, 14);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#8ef5ff';
+      ctx.textAlign = 'center';
+      ctx.fillText(streakLabel, stX + stW / 2, stY + stH / 2 + 1);
+      ctx.textAlign = 'left';
+
+      // 2x2 Quest Stat Tiles
       const tasks = getDailyTasks();
-      const gap = 22;
-      const boxW = (width - 128 - gap * 3) / 4;
-      const boxY = 332;
-      const boxH = 178;
+      const gridX = c2X + 54;
+      const gridY = c2Y + 158;
+      const gridGap = 24;
+      const tileW = (cardW - 108 - gridGap) / 2;
+      const tileH = 180;
 
       tasks.forEach((task, idx) => {
-        const x = 64 + idx * (boxW + gap);
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const x = gridX + col * (tileW + gridGap);
+        const y = gridY + row * (tileH + gridGap);
         const val = formatTaskVal(Math.min(task.target, Number(daily?.[task.key]) || 0));
         const target = formatTaskVal(task.target);
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-        ctx.fillRect(x, boxY, boxW, boxH);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x, boxY, boxW, boxH);
+        drawRoundedRect(ctx, x, y, tileW, tileH, 16);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Left emerald/cyan accent strip
+        ctx.fillStyle = 'rgba(110, 231, 183, 0.85)';
+        drawRoundedRect(ctx, x + 2, y + 26, 4, tileH - 52, 2);
+        ctx.fill();
 
         ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
         ctx.font = '600 18px "Segoe UI", sans-serif';
-        ctx.fillText(task.name.toUpperCase(), x + 22, boxY + 42);
+        ctx.fillText(task.name.toUpperCase(), x + 28, y + 46);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '700 38px "JetBrains Mono", "Segoe UI", sans-serif';
-        ctx.fillText(`${val}${task.unit}`, x + 22, boxY + 104);
+        ctx.font = '700 48px "JetBrains Mono", "Segoe UI", sans-serif';
+        ctx.fillText(`${val}${task.unit}`, x + 28, y + 108);
 
         ctx.fillStyle = '#6ee7b7';
-        ctx.font = '500 17px "JetBrains Mono", "Segoe UI", sans-serif';
-        ctx.fillText(`GOAL ${target}${task.unit}  ✓`, x + 22, boxY + 148);
+        ctx.font = '600 17px "JetBrains Mono", "Segoe UI", sans-serif';
+        ctx.fillText(`GOAL ${target}${task.unit}  ·  DONE ✓`, x + 28, y + 150);
       });
 
-      // Footer
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(64, 558);
-      ctx.lineTo(width - 64, 558);
+      ctx.restore();
+
+      // Card 2 crisp border
+      drawRoundedRect(ctx, c2X, c2Y, cardW, c2H, c2R);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.font = '500 21px "Segoe UI", sans-serif';
-      ctx.fillText('join ascend now  https://ascendapp.pages.dev/', 64, 598);
-
-      const codeText = currentUser ? `CODE ${formatHunterCode(currentUser.id)}` : 'ASCEND CARD';
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
-      ctx.font = '600 17px "JetBrains Mono", "Segoe UI", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(codeText, width - 64, 598);
+      // ============================================================
+      // COLLAGE FOOTER WATERMARK
+      // ============================================================
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.font = '600 19px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillText('JOIN ASCEND NOW  ·  https://ascendapp.pages.dev/', width / 2, height - 48);
       ctx.textAlign = 'left';
 
       return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -6027,54 +6214,37 @@
     dqShareBtn?.addEventListener('click', async () => {
       if (!daily || !stats) return;
       dqShareBtn.disabled = true;
-      const tasks = getDailyTasks();
-      const summary = tasks.map((t) => `${t.name}: ${formatTaskVal(Math.min(t.target, Number(daily[t.key]) || 0))}${t.unit}`).join(' · ');
-      const streak = stats.streak || 0;
-      const shareText = `Daily Quest Cleared! ${streak} ${streak === 1 ? 'Day' : 'Days'} Streak\n${summary}\njoin ascend now https://ascendapp.pages.dev/`;
-
-      let copiedImage = false;
-      let copiedText = false;
-      let pngBlob = null;
 
       try {
-        pngBlob = await generateQuestShareCardBlob();
+        const pngBlob = await generateQuestShareCardBlob();
+        if (!pngBlob) throw new Error('Unable to generate share image.');
 
-        if (pngBlob && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        let copiedImage = false;
+        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
           try {
             await navigator.clipboard.write([
-              new ClipboardItem({
-                'text/plain': new Blob([shareText], { type: 'text/plain' }),
-                'image/png': pngBlob
-              })
+              new ClipboardItem({ 'image/png': pngBlob })
             ]);
             copiedImage = true;
-            copiedText = true;
           } catch {
-            // Browser may disallow mixed MIME types in a single ClipboardItem; fall back below.
+            // Fall back to downloading the PNG if clipboard image write is blocked.
           }
         }
 
-        if (!copiedText && navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(shareText);
-          copiedText = true;
-        }
-
-        if (pngBlob && !copiedImage) {
+        if (!copiedImage) {
           downloadBlob(pngBlob, `ascend-quest-${todayStr()}.png`);
         }
 
         if (dqShareLabel) dqShareLabel.textContent = 'Copied!';
         dqShareBtn.classList.add('is-copied');
 
-        if (copiedImage && copiedText) {
-          showToast('[ SHARED ] Message & quest card image copied to clipboard!');
-        } else if (copiedText && pngBlob) {
-          showToast('[ SHARED ] Message copied! Card image saved to attach.');
-        } else {
-          showToast('[ SHARED ] Share message copied to clipboard.');
-        }
+        showToast(
+          copiedImage
+            ? '[ SHARED ] Quest collage image copied to clipboard!'
+            : '[ SHARED ] Collage image saved to your device.'
+        );
       } catch (err) {
-        showToast(`[ ! ERROR ] ${err?.message || 'Unable to copy share card.'}`);
+        showToast(`[ ! ERROR ] ${err?.message || 'Unable to copy share image.'}`);
       } finally {
         dqShareBtn.disabled = false;
         setTimeout(() => {
@@ -6101,7 +6271,8 @@
 
     dqInfoBtn?.addEventListener('click', () => {
       const timerText = document.getElementById('quest-timer')?.textContent || 'Resets at 12:00 AM';
-      showToast(`[ QUEST INFO ] ${timerText} · Reward: +25 EXP & +1 Stat Point per quest`);
+      const allDone = Boolean(daily && getDailyTasks().every((task) => (Number(daily[task.key]) || 0) >= task.target));
+      showToast(`[ QUEST INFO ] ${timerText} · Reward: +25 EXP & +1 Stat Point per quest`, { showShare: allDone });
     });
 
     const TASK_REWARD_EXP = 25;
@@ -8169,67 +8340,41 @@
         }
       };
 
-      // 5. Global Leaderboard (Real Supabase query, 10 hunters per page)
-      const LB_PAGE_SIZE = 10;
-      let lbCurrentPage = 0;
+      // 5. Global Leaderboard (Real Supabase query, all hunters without XP restriction)
       let lbTotalCount = 0;
 
-      window.renderAscendLeaderboard = async (page = lbCurrentPage) => {
+      window.renderAscendLeaderboard = async () => {
         const lbEl = document.getElementById('association-leaderboard');
         const kicker = document.getElementById('lb-status-kicker');
         const pagEl = document.getElementById('lb-pagination');
-        const prevBtn = document.getElementById('lb-prev-btn');
-        const nextBtn = document.getElementById('lb-next-btn');
-        const pageLabel = document.getElementById('lb-page-label');
         const refreshBtn = document.getElementById('lb-refresh-btn');
         if (!lbEl) return;
 
-        const hasZeroExp = (stats?.level || 1) <= 1 && (stats?.exp || 0) <= 0;
-        if (hasZeroExp) {
-          if (kicker) kicker.textContent = 'LOCKED';
-          if (refreshBtn) refreshBtn.disabled = true;
-          if (pagEl) pagEl.hidden = true;
-          lbEl.innerHTML = `
-            <div class="lb-state-center" style="padding:2rem 1rem;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0.6rem;">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <span class="card-kicker" style="color:rgba(255,255,255,0.88);letter-spacing:0.14em;">[ LEADERBOARD LOCKED ]</span>
-              <p class="page-sub" style="margin:0;max-width:340px;">Earn EXP by completing Daily Quests to unlock the Global Leaderboard.</p>
-            </div>
-          `;
-          return;
-        }
-
         if (refreshBtn) refreshBtn.disabled = false;
-        lbCurrentPage = Math.max(0, page);
-        const from = lbCurrentPage * LB_PAGE_SIZE;
-        const to = from + LB_PAGE_SIZE - 1;
+        if (pagEl) {
+          pagEl.hidden = true;
+          pagEl.style.display = 'none';
+        }
 
         lbEl.innerHTML = '<div class="lb-state-center"><span class="mini-ring" role="status" aria-label="Loading global rankings"></span></div>';
 
         const { data: topStats, count, error: lbErr } = await supabaseClient
           .from('player_stats')
           .select('user_id, level, exp, rank, streak', { count: 'exact' })
-          .or('level.gt.1,exp.gt.0')
           .order('level', { ascending: false })
           .order('exp', { ascending: false })
-          .range(from, to);
+          .order('streak', { ascending: false });
 
         if (lbErr) {
           lbEl.innerHTML = `<p class="page-sub" style="padding:0.75rem 0;">Unable to load global leaderboard: ${lbErr.message}</p>`;
-          if (pagEl) pagEl.hidden = true;
           return;
         }
 
         const rows = Array.isArray(topStats) ? topStats : [];
         lbTotalCount = typeof count === 'number' ? count : rows.length;
-        const totalPages = Math.max(1, Math.ceil(lbTotalCount / LB_PAGE_SIZE));
 
         if (!rows.length) {
           lbEl.innerHTML = '<p class="page-sub" style="padding:0.75rem 0;">No hunters ranked yet.</p>';
-          if (pagEl) pagEl.hidden = true;
           return;
         }
 
@@ -8247,7 +8392,7 @@
           }
         }
 
-        if (kicker) kicker.textContent = `${from + 1}–${from + rows.length} OF ${lbTotalCount}`;
+        if (kicker) kicker.textContent = `${lbTotalCount} ${lbTotalCount === 1 ? 'HUNTER' : 'HUNTERS'}`;
 
         lbEl.innerHTML = rows.map((r, i) => {
           const isSelf = currentUser && r.user_id === currentUser.id;
@@ -8258,34 +8403,17 @@
           const totalExp = ((lv * (lv - 1)) / 2) * 100 + (r.exp || 0);
           return `
             <div class="leaderboard-row${isSelf ? ' is-self' : ''}">
-              <span class="lb-pos">#${from + i + 1}</span>
+              <span class="lb-pos">#${i + 1}</span>
               <span>${displayName} <span class="stat-tag" style="margin-inline-start:0.35rem;">${r.rank || 'E-RANK'}</span></span>
               <span class="card-kicker">LV. ${lv} &middot; ${r.streak || 0}D</span>
               <span class="lb-exp">${totalExp.toLocaleString()} EXP</span>
             </div>
           `;
         }).join('');
-
-        if (pagEl) {
-          pagEl.hidden = lbTotalCount <= LB_PAGE_SIZE;
-          pagEl.style.display = lbTotalCount <= LB_PAGE_SIZE ? 'none' : 'flex';
-          if (pageLabel) pageLabel.textContent = `PAGE ${lbCurrentPage + 1} / ${totalPages}`;
-          if (prevBtn) prevBtn.disabled = lbCurrentPage <= 0;
-          if (nextBtn) nextBtn.disabled = lbCurrentPage >= totalPages - 1;
-        }
       };
 
-      document.getElementById('lb-prev-btn')?.addEventListener('click', () => {
-        if (lbCurrentPage > 0) window.renderAscendLeaderboard(lbCurrentPage - 1);
-      });
-
-      document.getElementById('lb-next-btn')?.addEventListener('click', () => {
-        const totalPages = Math.max(1, Math.ceil(lbTotalCount / LB_PAGE_SIZE));
-        if (lbCurrentPage < totalPages - 1) window.renderAscendLeaderboard(lbCurrentPage + 1);
-      });
-
       document.getElementById('lb-refresh-btn')?.addEventListener('click', () => {
-        window.renderAscendLeaderboard(lbCurrentPage);
+        window.renderAscendLeaderboard();
       });
 
       const heatmapDialog = document.getElementById('heatmap-dialog');
