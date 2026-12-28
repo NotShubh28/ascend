@@ -1231,24 +1231,24 @@
 
     @keyframes dqInfoPulse {
       0%, 100% {
-        box-shadow: 0 0 8px rgba(0, 229, 255, 0.45), inset 0 0 6px rgba(0, 229, 255, 0.16);
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.35), inset 0 0 6px rgba(255, 255, 255, 0.14);
       }
       50% {
-        box-shadow: 0 0 18px rgba(0, 229, 255, 0.85), inset 0 0 10px rgba(0, 229, 255, 0.28);
+        box-shadow: 0 0 18px rgba(255, 255, 255, 0.78), inset 0 0 10px rgba(255, 255, 255, 0.24);
       }
     }
 
     .dq-info-box.is-highlighted,
     .dq-restore-btn.is-highlighted {
-      border-color: var(--accent-cyan);
-      background: rgba(0, 229, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.14);
       animation: dqInfoPulse 1.8s ease-in-out infinite;
     }
 
     .dq-info-box.is-highlighted .dq-info-badge {
-      border-color: #7ef3ff;
-      color: #7ef3ff;
-      box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.65);
     }
 
     .dq-share-wrap {
@@ -1279,14 +1279,14 @@
     }
 
     .dq-share-btn:hover:not(:disabled) {
-      border-color: var(--accent-cyan);
-      background: rgba(0, 229, 255, 0.12);
-      box-shadow: 0 0 10px rgba(0, 229, 255, 0.28);
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.28);
       color: #ffffff;
     }
 
     .dq-share-btn:focus-visible {
-      outline: 2px solid var(--accent-cyan);
+      outline: 2px solid #ffffff;
       outline-offset: 2px;
     }
 
@@ -3305,21 +3305,80 @@
       }
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 900px), (max-aspect-ratio: 4/5) {
+      .app-shell {
+        padding: 1rem 0.9rem 2rem;
+      }
+
       .dashboard-grid {
         grid-template-columns: 1fr;
+        gap: 1.1rem;
+      }
+
+      /* On mobile & 9:16 portrait screens, show Daily Quest first, then Stats */
+      .quest-stack {
+        order: -1;
       }
 
       .hud-bar {
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
+        gap: 0.7rem;
       }
 
       .hud-center {
         order: 3;
         max-width: 100%;
         width: 100%;
+      }
+
+      .glass-panel,
+      .daily-quest-card {
+        padding: 1.45rem 1.25rem 1.35rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .dq-title-box {
+        padding: 0 0.9rem;
+        height: 36px;
+      }
+
+      .dq-info-box {
+        width: 38px;
+        height: 36px;
+      }
+
+      .dq-title {
+        font-size: 1.05rem;
+      }
+
+      .dq-item {
+        gap: 0.55rem;
+      }
+
+      .dq-name,
+      .dq-count-btn {
+        font-size: 0.9rem;
+      }
+
+      .dq-warning {
+        padding-block-start: 1.4rem;
+        font-size: 0.82rem;
+      }
+
+      .system-toast {
+        width: min(92vw, 380px);
+        padding: 1.3rem 1.2rem;
+      }
+
+      .panel-title {
+        font-size: 1.45rem;
+      }
+
+      .page-heading {
+        font-size: 1.35rem;
       }
     }
 
@@ -5859,13 +5918,75 @@
       document.getElementById('dq-restore-btn')?.classList.toggle('is-highlighted', allDone);
     };
 
-    const loadPosterImage = () => new Promise((resolve) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = 'assets/bg-poster.jpg';
-    });
+    const isCanvasSourceClean = (sourceEl) => {
+      try {
+        const probe = document.createElement('canvas');
+        probe.width = 2;
+        probe.height = 2;
+        const pCtx = probe.getContext('2d');
+        if (!pCtx) return false;
+        pCtx.drawImage(sourceEl, 0, 0, 2, 2);
+        probe.toDataURL('image/png');
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const loadPosterImage = async () => {
+      // On http/https, load via fetch->blob URL to guarantee an untainted canvas export.
+      if (/^https?:$/i.test(window.location.protocol)) {
+        try {
+          const res = await fetch('assets/bg-poster.jpg');
+          if (res.ok) {
+            const blob = await res.blob();
+            const objUrl = URL.createObjectURL(blob);
+            const img = await new Promise((resolve) => {
+              const el = new Image();
+              el.onload = () => resolve(el);
+              el.onerror = () => resolve(null);
+              el.src = objUrl;
+            });
+            if (img && isCanvasSourceClean(img)) {
+              img._objectUrl = objUrl;
+              return img;
+            }
+            URL.revokeObjectURL(objUrl);
+          }
+        } catch {
+          // Fall through to direct Image load below
+        }
+      }
+
+      const img = await new Promise((resolve) => {
+        const el = new Image();
+        el.crossOrigin = 'anonymous';
+        el.onload = () => resolve(el);
+        el.onerror = () => resolve(null);
+        el.src = 'assets/bg-poster.jpg';
+      });
+      return img && isCanvasSourceClean(img) ? img : null;
+    };
+
+    const getCardBackdropSource = async () => {
+      const liveVid = document.getElementById('live-video');
+      if (liveVid && liveVid.readyState >= 2 && liveVid.videoWidth > 0 && isCanvasSourceClean(liveVid)) {
+        return { el: liveVid, w: liveVid.videoWidth, h: liveVid.videoHeight, cleanup: null };
+      }
+      if (bgVideo && bgVideo.readyState >= 2 && bgVideo.videoWidth > 0 && isCanvasSourceClean(bgVideo)) {
+        return { el: bgVideo, w: bgVideo.videoWidth, h: bgVideo.videoHeight, cleanup: null };
+      }
+      const poster = await loadPosterImage();
+      if (poster && poster.naturalWidth > 0) {
+        return {
+          el: poster,
+          w: poster.naturalWidth,
+          h: poster.naturalHeight,
+          cleanup: () => { if (poster._objectUrl) URL.revokeObjectURL(poster._objectUrl); }
+        };
+      }
+      return null;
+    };
 
     const drawRoundedRect = (ctx, x, y, w, h, r) => {
       const radius = Math.min(r, w / 2, h / 2);
@@ -5901,14 +6022,14 @@
 
       // Soft ambient corner glow
       const glowTop = ctx.createRadialGradient(width * 0.2, height * 0.16, 40, width * 0.2, height * 0.16, 480);
-      glowTop.addColorStop(0, 'rgba(0, 229, 255, 0.12)');
-      glowTop.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      glowTop.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+      glowTop.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = glowTop;
       ctx.fillRect(0, 0, width, height);
 
       const glowBot = ctx.createRadialGradient(width * 0.82, height * 0.78, 40, width * 0.82, height * 0.78, 480);
-      glowBot.addColorStop(0, 'rgba(110, 231, 183, 0.08)');
-      glowBot.addColorStop(1, 'rgba(110, 231, 183, 0)');
+      glowBot.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+      glowBot.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = glowBot;
       ctx.fillRect(0, 0, width, height);
 
@@ -5921,22 +6042,22 @@
       const rankText = String(stats?.rank || 'E-RANK').toUpperCase();
       const title = computeTitle(level, streak);
       const codeText = currentUser ? `CODE ${formatHunterCode(currentUser.id)}` : 'CODE 000';
-      const poster = await loadPosterImage();
+      const backdrop = await getCardBackdropSource();
 
       // ============================================================
-      // PHOTO 1 (TOP): MAIN HUNTER CARD
+      // PHOTO 1 (TOP): MAIN HUNTER CARD (matches real card 1:1)
       // ============================================================
       const c1X = pad;
       const c1Y = 58;
-      const c1H = 568;
-      const c1R = 26;
+      const c1H = 590;
+      const c1R = 32;
 
       ctx.save();
       drawRoundedRect(ctx, c1X, c1Y, cardW, c1H, c1R);
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-      ctx.shadowBlur = 40;
-      ctx.shadowOffsetY = 18;
-      ctx.fillStyle = '#0b101b';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 16;
+      ctx.fillStyle = '#090d16';
       ctx.fill();
       ctx.restore();
 
@@ -5944,246 +6065,285 @@
       drawRoundedRect(ctx, c1X, c1Y, cardW, c1H, c1R);
       ctx.clip();
 
-      if (poster) {
-        const scale = Math.max(cardW / poster.width, c1H / poster.height);
-        const dw = poster.width * scale;
-        const dh = poster.height * scale;
+      if (backdrop) {
+        const scale = Math.max(cardW / backdrop.w, c1H / backdrop.h) * 1.04;
+        const dw = backdrop.w * scale;
+        const dh = backdrop.h * scale;
         ctx.save();
-        ctx.globalAlpha = 0.48;
-        ctx.drawImage(poster, c1X + (cardW - dw) / 2, c1Y + (c1H - dh) / 2, dw, dh);
+        ctx.filter = 'blur(3px) saturate(1.12)';
+        ctx.drawImage(backdrop.el, c1X + (cardW - dw) / 2, c1Y + (c1H - dh) / 2, dw, dh);
         ctx.restore();
       }
 
-      // Dark glass overlay + metallic diagonal sheen
-      const c1Overlay = ctx.createLinearGradient(c1X, c1Y, c1X + cardW, c1Y + c1H);
-      c1Overlay.addColorStop(0, 'rgba(9, 14, 26, 0.80)');
-      c1Overlay.addColorStop(0.5, 'rgba(11, 18, 32, 0.60)');
-      c1Overlay.addColorStop(1, 'rgba(0, 26, 40, 0.84)');
+      // Light translucent dark wash so artwork stays vivid while text stays crisp
+      const c1Overlay = ctx.createLinearGradient(c1X, c1Y, c1X, c1Y + c1H);
+      c1Overlay.addColorStop(0, 'rgba(8, 12, 22, 0.28)');
+      c1Overlay.addColorStop(0.55, 'rgba(8, 12, 22, 0.22)');
+      c1Overlay.addColorStop(1, 'rgba(6, 10, 18, 0.56)');
       ctx.fillStyle = c1Overlay;
       ctx.fillRect(c1X, c1Y, cardW, c1H);
 
-      const sheen = ctx.createLinearGradient(c1X, c1Y, c1X + cardW * 0.72, c1Y + c1H);
-      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-      sheen.addColorStop(0.32, 'rgba(255, 255, 255, 0.04)');
-      sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = sheen;
+      // Left-side subtle readability scrim behind name/username
+      const leftScrim = ctx.createLinearGradient(c1X, 0, c1X + cardW * 0.62, 0);
+      leftScrim.addColorStop(0, 'rgba(6, 9, 16, 0.42)');
+      leftScrim.addColorStop(1, 'rgba(6, 9, 16, 0)');
+      ctx.fillStyle = leftScrim;
       ctx.fillRect(c1X, c1Y, cardW, c1H);
 
-      // Subtle rim highlight line along top edge
-      const rimGrad = ctx.createLinearGradient(c1X, 0, c1X + cardW, 0);
-      rimGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-      rimGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.82)');
-      rimGrad.addColorStop(0.52, 'rgba(0, 229, 255, 0.92)');
-      rimGrad.addColorStop(0.76, 'rgba(255, 255, 255, 0.72)');
-      rimGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.strokeStyle = rimGrad;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(c1X + c1R, c1Y + 1.5);
-      ctx.lineTo(c1X + cardW - c1R, c1Y + 1.5);
-      ctx.stroke();
-
-      // Header row: Ascend badge (left) + Rank pill (right)
+      // Header row: ASCEND (left) + plain E-RANK text (right)
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-      ctx.font = '700 30px "Cinzel", Georgia, serif';
-      ctx.fillText('ASCEND', c1X + 54, c1Y + 66);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 32px "Cinzel", Georgia, serif';
+      ctx.fillText('ASCEND', c1X + 46, c1Y + 64);
 
-      ctx.font = '600 16px "JetBrains Mono", "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.fillText('HUNTER CARD', c1X + 200, c1Y + 67);
-
-      ctx.font = '700 22px "JetBrains Mono", "Segoe UI", sans-serif';
-      const rankW = ctx.measureText(rankText).width + 44;
-      const rankH = 48;
-      const rankX = c1X + cardW - 54 - rankW;
-      const rankY = c1Y + 42;
-      drawRoundedRect(ctx, rankX, rankY, rankW, rankH, 999);
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.78)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.fillStyle = '#8ef5ff';
-      ctx.textAlign = 'center';
-      ctx.fillText(rankText, rankX + rankW / 2, rankY + rankH / 2 + 1);
+      ctx.font = '600 22px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.textAlign = 'right';
+      ctx.fillText(rankText, c1X + cardW - 46, c1Y + 64);
       ctx.textAlign = 'left';
+      ctx.restore();
 
-      // Center Identity
+      // Identity (middle-left, no divider line)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 14;
       ctx.fillStyle = '#ffffff';
       ctx.font = '700 66px "Cinzel", Georgia, serif';
-      ctx.fillText(displayName, c1X + 54, c1Y + 266);
+      ctx.fillText(displayName, c1X + 46, c1Y + 344);
 
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
-      ctx.font = '500 26px "Segoe UI", sans-serif';
-      ctx.fillText(`${title}  ·  LV. ${level}`, c1X + 56, c1Y + 332);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.font = '500 28px "Segoe UI", sans-serif';
+      ctx.fillText(`${title} · LV. ${level}`, c1X + 46, c1Y + 404);
+      ctx.restore();
 
-      // Subtle horizontal divider above footer
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(c1X + 54, c1Y + 426);
-      ctx.lineTo(c1X + cardW - 54, c1Y + 426);
-      ctx.stroke();
-
-      // Footer row: Hunter Username + Code + NFC badge
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.56)';
-      ctx.font = '600 15px "JetBrains Mono", "Segoe UI", sans-serif';
-      ctx.fillText('HUNTER USERNAME', c1X + 54, c1Y + 468);
+      // Footer row: HUNTER USERNAME / @handle (left) + fingerprint tile (right)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.66)';
+      ctx.font = '600 18px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillText('HUNTER USERNAME', c1X + 46, c1Y + 482);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '600 28px "JetBrains Mono", "Segoe UI", sans-serif';
-      ctx.fillText(handle, c1X + 54, c1Y + 506);
+      ctx.font = '600 30px "JetBrains Mono", "Segoe UI", sans-serif';
+      ctx.fillText(handle, c1X + 46, c1Y + 528);
+      ctx.restore();
 
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.52)';
-      ctx.font = '600 18px "JetBrains Mono", "Segoe UI", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(codeText, c1X + cardW - 128, c1Y + 492);
-      ctx.textAlign = 'left';
-
-      // Minimalist NFC / emblem tile
-      const tileX = c1X + cardW - 108;
-      const tileY = c1Y + 462;
-      drawRoundedRect(ctx, tileX, tileY, 54, 54, 14);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      // Rounded glass fingerprint tile (matches original card SVG icon)
+      const tileSize = 92;
+      const tileX = c1X + cardW - 46 - tileSize;
+      const tileY = c1Y + c1H - 42 - tileSize;
+      drawRoundedRect(ctx, tileX, tileY, tileSize, tileSize, 22);
+      ctx.fillStyle = 'rgba(22, 26, 36, 0.72)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.lineWidth = 1.6;
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(142, 245, 255, 0.9)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 3; i++) {
-        ctx.beginPath();
-        ctx.arc(tileX + 27, tileY + 29, 7 + i * 6, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#8ef5ff';
-      ctx.beginPath();
-      ctx.arc(tileX + 27, tileY + 34, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+
+      // Fingerprint vector path matching home.html card SVG
+      const fpPath = new Path2D('M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4');
+      ctx.save();
+      ctx.translate(tileX + (tileSize - 44) / 2, tileY + (tileSize - 44) / 2);
+      ctx.scale(44 / 24, 44 / 24);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke(fpPath);
+      ctx.restore();
 
       ctx.restore();
 
-      // Card 1 crisp border
+      // Subtle rounded border matching real card
       drawRoundedRect(ctx, c1X, c1Y, cardW, c1H, c1R);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
       // ============================================================
-      // PHOTO 2 (BOTTOM): TODAY'S DONE QUEST STATS
+      // PHOTO 2 (BOTTOM): QUEST INFO CARD (matches real app UI & fonts)
       // ============================================================
       const c2X = pad;
-      const c2Y = c1Y + c1H + 34;
-      const c2H = 588;
-      const c2R = 26;
+      const c2Y = c1Y + c1H + 30;
+      const c2H = 574;
 
+      // Subtle card backdrop shadow
       ctx.save();
-      drawRoundedRect(ctx, c2X, c2Y, cardW, c2H, c2R);
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-      ctx.shadowBlur = 36;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.62)';
+      ctx.shadowBlur = 38;
       ctx.shadowOffsetY = 16;
-      ctx.fillStyle = 'rgba(10, 15, 26, 0.94)';
-      ctx.fill();
+      ctx.fillStyle = 'rgba(8, 12, 22, 0.88)';
+      ctx.fillRect(c2X, c2Y, cardW, c2H);
       ctx.restore();
 
       ctx.save();
-      drawRoundedRect(ctx, c2X, c2Y, cardW, c2H, c2R);
+      ctx.beginPath();
+      ctx.rect(c2X, c2Y, cardW, c2H);
       ctx.clip();
 
-      const c2Grad = ctx.createLinearGradient(c2X, c2Y, c2X + cardW, c2Y + c2H);
-      c2Grad.addColorStop(0, 'rgba(13, 20, 35, 0.96)');
-      c2Grad.addColorStop(1, 'rgba(7, 16, 26, 0.96)');
+      // Subtle blurred live background echo inside glass card (very faint)
+      if (backdrop) {
+        const scale = Math.max(cardW / backdrop.w, c2H / backdrop.h);
+        const dw = backdrop.w * scale;
+        const dh = backdrop.h * scale;
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        ctx.filter = 'blur(16px)';
+        ctx.drawImage(backdrop.el, c2X + (cardW - dw) / 2, c2Y + (c2H - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      // Dark glass overlay matching --surface-glass
+      const c2Grad = ctx.createLinearGradient(c2X, c2Y, c2X, c2Y + c2H);
+      c2Grad.addColorStop(0, 'rgba(8, 12, 22, 0.72)');
+      c2Grad.addColorStop(1, 'rgba(6, 10, 18, 0.86)');
       ctx.fillStyle = c2Grad;
       ctx.fillRect(c2X, c2Y, cardW, c2H);
 
-      // Top rim highlight
-      const c2Rim = ctx.createLinearGradient(c2X, 0, c2X + cardW, 0);
-      c2Rim.addColorStop(0, 'rgba(0, 229, 255, 0)');
-      c2Rim.addColorStop(0.5, 'rgba(110, 231, 183, 0.85)');
-      c2Rim.addColorStop(1, 'rgba(0, 229, 255, 0)');
-      ctx.strokeStyle = c2Rim;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(c2X + c2R, c2Y + 1.5);
-      ctx.lineTo(c2X + cardW - c2R, c2Y + 1.5);
-      ctx.stroke();
-
-      // Header row
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 34px "Cinzel", Georgia, serif';
-      ctx.fillText('DAILY QUEST CLEARED', c2X + 54, c2Y + 68);
-
-      ctx.fillStyle = 'rgba(142, 245, 255, 0.88)';
-      ctx.font = '600 18px "JetBrains Mono", "Segoe UI", sans-serif';
-      ctx.fillText(`TRAINING ARC  ·  ${todayStr()}`, c2X + 54, c2Y + 108);
-
-      // Streak pill (right side of Photo 2 header)
-      const streakLabel = `${streak} ${streak === 1 ? 'DAY' : 'DAYS'} STREAK`;
-      ctx.font = '700 20px "JetBrains Mono", "Segoe UI", sans-serif';
-      const stW = Math.max(210, ctx.measureText(streakLabel).width + 44);
-      const stH = 54;
-      const stX = c2X + cardW - 54 - stW;
-      const stY = c2Y + 54;
-      drawRoundedRect(ctx, stX, stY, stW, stH, 14);
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.12)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+      // Sharp outer border matching .daily-quest-card
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
       ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.fillStyle = '#8ef5ff';
-      ctx.textAlign = 'center';
-      ctx.fillText(streakLabel, stX + stW / 2, stY + stH / 2 + 1);
-      ctx.textAlign = 'left';
+      ctx.strokeRect(c2X + 1, c2Y + 1, cardW - 2, c2H - 2);
 
-      // 2x2 Quest Stat Tiles
+      // Top & bottom glowing white gradient edge lines (::before / ::after)
+      const edgeTop = ctx.createLinearGradient(c2X, 0, c2X + cardW, 0);
+      edgeTop.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      edgeTop.addColorStop(0.24, 'rgba(255, 255, 255, 0.78)');
+      edgeTop.addColorStop(0.5, 'rgba(255, 255, 255, 0.08)');
+      edgeTop.addColorStop(0.76, 'rgba(255, 255, 255, 0.78)');
+      edgeTop.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = edgeTop;
+      ctx.fillRect(c2X, c2Y, cardW, 2);
+      ctx.fillRect(c2X, c2Y + c2H - 2, cardW, 2);
+
+      // Centered header row: [ i ] + [ QUEST INFO ]
+      const hdrY = c2Y + 46;
+      const hdrH = 54;
+      const infoBoxW = 56;
+      const titleBoxW = 290;
+      const hdrGap = 12;
+      const hdrStartX = c2X + (cardW - (infoBoxW + hdrGap + titleBoxW)) / 2;
+
+      // Info icon box
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.fillRect(hdrStartX, hdrY, infoBoxW, hdrH);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(hdrStartX, hdrY, infoBoxW, hdrH);
+
+      drawRoundedRect(ctx, hdrStartX + 14, hdrY + 13, 28, 28, 7);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '500 18px "Inter", system-ui, sans-serif';
+      ctx.fillText('i', hdrStartX + 28, hdrY + hdrH / 2 + 1);
+
+      // QUEST INFO title box
+      const titleBoxX = hdrStartX + infoBoxW + hdrGap;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.fillRect(titleBoxX, hdrY, titleBoxW, hdrH);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(titleBoxX, hdrY, titleBoxW, hdrH);
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.42)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '500 26px "Cinzel", Georgia, serif';
+      ctx.fillText('QUEST INFO', titleBoxX + titleBoxW / 2, hdrY + hdrH / 2 + 1);
+      ctx.restore();
+
+      // Announcement line
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.font = '400 22px "Inter", system-ui, sans-serif';
+      ctx.fillText('[Daily Quest: ', c2X + cardW / 2 - 74, c2Y + 142);
+      ctx.font = '600 22px "Inter", system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('Training Arc.', c2X + cardW / 2 + 56, c2Y + 142);
+      ctx.font = '400 22px "Inter", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.fillText(']', c2X + cardW / 2 + 129, c2Y + 142);
+
+      // Centered underlined GOAL heading
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.35)';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '400 34px "Cinzel", Georgia, serif';
+      ctx.fillText('GOAL', c2X + cardW / 2, c2Y + 204);
+      ctx.fillRect(c2X + cardW / 2 - 58, c2Y + 228, 116, 2.5);
+      ctx.restore();
+
+      // Clean 4-row quest list matching .dq-item
       const tasks = getDailyTasks();
-      const gridX = c2X + 54;
-      const gridY = c2Y + 158;
-      const gridGap = 24;
-      const tileW = (cardW - 108 - gridGap) / 2;
-      const tileH = 180;
+      const rowLeft = c2X + 92;
+      const rowRight = c2X + cardW - 92;
+      const startRowY = c2Y + 276;
+      const rowStep = 56;
 
       tasks.forEach((task, idx) => {
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const x = gridX + col * (tileW + gridGap);
-        const y = gridY + row * (tileH + gridGap);
+        const y = startRowY + idx * rowStep;
         const val = formatTaskVal(Math.min(task.target, Number(daily?.[task.key]) || 0));
         const target = formatTaskVal(task.target);
 
-        drawRoundedRect(ctx, x, y, tileW, tileH, 16);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-        ctx.lineWidth = 1.4;
+        // Subtle glass strip on alternate/all rows for crisp readability
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.fillRect(rowLeft - 24, y - 22, (rowRight - rowLeft) + 48, 44);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.font = '400 24px "Inter", system-ui, sans-serif';
+        ctx.fillText(task.name, rowLeft, y);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.font = '500 23px "Inter", system-ui, sans-serif';
+        ctx.fillText(`[${val} / ${target}${task.unit}]`, rowRight - 52, y);
+
+        // Crisp white checkmark matching SVG
+        const cx = rowRight - 22;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - 9, y + 1);
+        ctx.lineTo(cx - 2, y + 8);
+        ctx.lineTo(cx + 10, y - 7);
         ctx.stroke();
-
-        // Left emerald/cyan accent strip
-        ctx.fillStyle = 'rgba(110, 231, 183, 0.85)';
-        drawRoundedRect(ctx, x + 2, y + 26, 4, tileH - 52, 2);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-        ctx.font = '600 18px "Segoe UI", sans-serif';
-        ctx.fillText(task.name.toUpperCase(), x + 28, y + 46);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 48px "JetBrains Mono", "Segoe UI", sans-serif';
-        ctx.fillText(`${val}${task.unit}`, x + 28, y + 108);
-
-        ctx.fillStyle = '#6ee7b7';
-        ctx.font = '600 17px "JetBrains Mono", "Segoe UI", sans-serif';
-        ctx.fillText(`GOAL ${target}${task.unit}  ·  DONE ✓`, x + 28, y + 150);
       });
 
-      ctx.restore();
-
-      // Card 2 crisp border
-      drawRoundedRect(ctx, c2X, c2Y, cardW, c2H, c2R);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 2;
+      // Bottom metadata footer inside card: STREAK + DATE (pure white)
+      const metaY = c2Y + c2H - 46;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rowLeft - 24, metaY - 30);
+      ctx.lineTo(rowRight + 24, metaY - 30);
       ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 17px "Orbitron", system-ui, sans-serif';
+      ctx.fillText(`STREAK: ${streak} ${streak === 1 ? 'DAY' : 'DAYS'}`, rowLeft - 12, metaY);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.font = '500 17px "Orbitron", system-ui, sans-serif';
+      ctx.fillText(`CLEARED · ${todayStr()}`, rowRight + 12, metaY);
+
+      ctx.restore();
+      ctx.textAlign = 'left';
 
       // ============================================================
       // COLLAGE FOOTER WATERMARK
@@ -6194,7 +6354,14 @@
       ctx.fillText('JOIN ASCEND NOW  ·  https://ascendapp.pages.dev/', width / 2, height - 48);
       ctx.textAlign = 'left';
 
-      return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      backdrop?.cleanup?.();
+      return new Promise((resolve, reject) => {
+        try {
+          canvas.toBlob((blob) => resolve(blob), 'image/png');
+        } catch (err) {
+          reject(err);
+        }
+      });
     };
 
     const downloadBlob = (blob, filename) => {
