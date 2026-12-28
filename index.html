@@ -269,12 +269,7 @@
 
     #username {
       font-family: "Cinzel", Georgia, serif;
-      text-transform: uppercase;
       letter-spacing: 0.06em;
-    }
-
-    #username::placeholder {
-      text-transform: none;
     }
 
     .input-control:hover {
@@ -639,7 +634,7 @@
                 placeholder="Enter your username"
                 autocomplete="username"
                 autocorrect="off"
-                autocapitalize="characters"
+                autocapitalize="none"
                 spellcheck="false"
                 minlength="3"
                 maxlength="32"
@@ -661,7 +656,7 @@
                 name="password"
                 placeholder="••••••••"
                 autocomplete="current-password"
-                autocapitalize="characters"
+                autocapitalize="none"
                 minlength="6"
                 enterkeyhint="done"
                 required
@@ -852,15 +847,15 @@
       });
     };
 
-    [realNameInput, usernameInput, passwordInput].forEach(enforceUppercase);
+    [realNameInput].forEach(enforceUppercase);
 
     loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!loginForm.reportValidity()) return;
 
       const rawRealName = realNameInput.value.trim().toUpperCase();
-      const rawUsername = usernameInput.value.trim().toUpperCase();
-      const password = passwordInput.value.toUpperCase();
+      const rawUsername = usernameInput.value.trim();
+      const password = passwordInput.value;
       const email = toAuthEmail(rawUsername);
 
       submitBtn.disabled = true;
